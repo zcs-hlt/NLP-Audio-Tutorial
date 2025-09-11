@@ -16,6 +16,7 @@ pip install -r requirements.txt
 pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib seaborn pandas transformers datasets
 ```
 
+环境部分仅作为参考，相关版本以实际环境为准
 **主要依赖包：**
 - PyTorch: 深度学习框架
 - NumPy & Scikit-learn: 科学计算和机器学习
@@ -31,6 +32,8 @@ pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib se
 * 第六章：基础知识——CTC
 * 第七章：生成任务——基于CTC的ASR
 * 第八章：生成任务——基于Whisper的ASR（微调）
+
+注：chapters目录下的代码部分可运行，不建议直接使用，可作为伪代码参照
 
 主要参考书目、文献如下：
 
