@@ -464,6 +464,8 @@ Whisper是OpenAI开发的多语言语音识别模型，具有以下特点：
 - **零样本能力**：无需微调即可处理新语言
 - **鲁棒性强**：对噪声、口音、背景音乐等有很好的鲁棒性
 
+注：whisper部分的微调可参考：https://huggingface.co/blog/fine-tune-whisper
+
 本教程使用SLUE-VoxCeleb数据集对Whisper模型进行微调，主要使用其中的normalized_text字段作为转录文本。
 
 #### 8.1 数据处理系统

@@ -215,6 +215,9 @@
 
 所有代码都包含了必要的导入语句、函数/类定义和使用示例，可以直接运行或作为参考使用。
 
+whisper模型：https://huggingface.co/openai/whisper-small
+Wav2vec2模型：https://huggingface.co/facebook/wav2vec2-base-960h
+
 ### 依赖管理
 
 项目使用`requirements.txt`管理依赖，包含以下主要库：
