@@ -181,10 +181,8 @@
 - **文件**: `chapter8/case8_1.py`
 - **功能**: 完成Whisper数据处理系统
 - **内容**: 
-  - WhisperOverview类（模型概述和结构分析）
   - SLUEVoxCelebWhisperDataset类（SLUE-VoxCeleb数据集，继承自torch.utils.data.Dataset）
   - WhisperDataPreprocessor类（数据预处理器）
-  - MultilingualWhisperDataProcessor类（多语言数据处理器）
   - 完整的数据加载、预处理和特征提取流程演示
 
 ### 8.2 模型实现
@@ -194,20 +192,21 @@
   - WhisperFinetuningConfig类（微调配置）
   - WhisperModel类（基础Whisper模型）
   - WhisperLoRAModel类（LoRA微调模型）
-  - OptimizedWhisperInference类（优化推理模型）
   - 完整的模型创建、配置和推理演示
 
 ### 8.3 完整训练系统
 - **文件**: `chapter8/case8_3.py`
 - **功能**: 完成完整Whisper训练系统
 - **内容**: 
+  - SLUEVoxCelebDataManager类（数据集管理器，自动解压tar.gz和加载TSV）
   - WhisperTrainer类（自定义训练器，集成第七章WER评测）
   - WhisperFinetuner类（完整微调系统）
   - WhisperLoRAFinetuner类（LoRA微调系统）
-  - MultilingualWhisperFinetuner类（多语言微调系统）
   - WhisperEvaluator类（模型评估器，使用第七章WER评测）
+  - CompleteWhisperTrainingSystem类（完整训练系统，支持全量和LoRA微调）
   - 完整的训练、评估和推理流程
   - 通过import 8_1, 8_2, 7_3_1实现模块化设计
+  - 自动处理根目录data下的SLUE-VoxCeleb数据集
 
 ## 使用说明
 

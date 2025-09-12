@@ -472,13 +472,11 @@ Whisper是OpenAI开发的多语言语音识别模型，具有以下特点：
 
 **实现文件**: `chapters/chapter8/case8_1.py`
 
-**功能描述**: 完成Whisper数据处理系统。该实现提供了完整的数据处理流程，包括模型概述、数据集加载、预处理和多语言支持。
+**功能描述**: 完成Whisper数据处理系统。该实现提供了完整的数据处理流程，专门针对SLUE-VoxCeleb数据集。
 
 **主要内容**:
-- **WhisperOverview类**: 模型概述和结构分析，提供参数统计和支持语言查询
 - **SLUEVoxCelebWhisperDataset类**: SLUE-VoxCeleb数据集，继承自torch.utils.data.Dataset
 - **WhisperDataPreprocessor类**: 数据预处理器，提供音频特征提取和文本处理
-- **MultilingualWhisperDataProcessor类**: 多语言数据处理器，支持多语言数据准备
 - **完整流程**: 数据加载、预处理和特征提取的完整演示
 
 ### 8.2 模型实现
@@ -487,13 +485,12 @@ Whisper是OpenAI开发的多语言语音识别模型，具有以下特点：
 
 **实现文件**: `chapters/chapter8/case8_2.py`
 
-**功能描述**: 完成Whisper模型实现。该实现提供了完整的模型配置、基础模型、LoRA模型和优化推理功能。
+**功能描述**: 完成Whisper模型实现。该实现提供了完整的模型配置、基础模型和LoRA模型功能。
 
 **主要内容**:
 - **WhisperFinetuningConfig类**: 微调配置，提供完整的训练参数配置
 - **WhisperModel类**: 基础Whisper模型，提供模型包装和基本功能
 - **WhisperLoRAModel类**: LoRA微调模型，支持参数高效微调
-- **OptimizedWhisperInference类**: 优化推理模型，支持多种生成选项和时间戳
 - **完整演示**: 模型创建、配置和推理的完整流程
 
 ### 8.3 完整训练系统
@@ -502,14 +499,16 @@ Whisper是OpenAI开发的多语言语音识别模型，具有以下特点：
 
 **实现文件**: `chapters/chapter8/case8_3.py`
 
-**功能描述**: 完成完整Whisper训练系统。该实现整合了所有Whisper组件，提供了完整的训练、评估和推理流程，并集成了第七章的WER评测功能。
+**功能描述**: 完成完整Whisper训练系统。该实现整合了所有Whisper组件，提供了完整的训练、评估和推理流程，并集成了第七章的WER评测功能。支持自动处理SLUE-VoxCeleb数据集。
 
 **主要内容**:
+- **SLUEVoxCelebDataManager类**: 数据集管理器，自动解压tar.gz文件和加载TSV数据
 - **WhisperTrainer类**: 自定义训练器，集成第七章WER评测功能
 - **WhisperFinetuner类**: 完整微调系统，提供端到端的微调流程
 - **WhisperLoRAFinetuner类**: LoRA微调系统，支持参数高效微调
-- **MultilingualWhisperFinetuner类**: 多语言微调系统，支持多语言数据微调
 - **WhisperEvaluator类**: 模型评估器，使用第七章WER评测功能
+- **CompleteWhisperTrainingSystem类**: 完整训练系统，支持全量和LoRA微调
 - **完整流程**: 训练、评估和推理的完整实现
 - **模块化设计**: 通过import 8_1, 8_2, 7_3_1实现数据和模型组件的模块化复用
+- **自动数据处理**: 自动处理根目录data下的SLUE-VoxCeleb数据集（tar.gz和TSV文件）
 

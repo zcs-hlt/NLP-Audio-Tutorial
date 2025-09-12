@@ -1,24 +1,104 @@
-# Complete Whisper Training System
+# Complete Whisper Training System for SLUE-VoxCeleb
 import os
 import torch
 import torch.nn as nn
-from transformers import Trainer, TrainingArguments
-from datasets import load_metric
+import pandas as pd
+from pathlib import Path
+from transformers import Trainer, TrainingArguments, DataCollatorForSeq2Seq
 import numpy as np
 from tqdm import tqdm
 
 # Import modules from previous sections
-from case8_1 import SLUEVoxCelebWhisperDataset, WhisperDataPreprocessor, create_whisper_data_loaders
-from case8_2 import WhisperFinetuningConfig, WhisperModel, WhisperLoRAModel, OptimizedWhisperInference
+from case8_1 import WhisperDataPreprocessor
+from case8_2 import WhisperFinetuningConfig, WhisperModel, WhisperLoRAModel
 # Import WER evaluation from Chapter 7
 from case7_3_1 import WEREvaluator
 
+class SLUEVoxCelebDataManager:
+    """SLUE-VoxCeleb dataset manager for complete training"""
+    
+    def __init__(self, data_root="../data/slue-voxceleb"):
+        self.data_root = Path(data_root)
+        self.audio_root = self.data_root / "slue-voxceleb-sa" / "fine-tune-wav"
+    
+    def load_tsv_data(self, split="fine-tune"):
+        """Load data from TSV files"""
+        tsv_file = self.data_root / f"slue-voxceleb_{split}.tsv"
+        df = pd.read_csv(tsv_file, sep='\t')
+        
+        # Filter data based on split
+        if split == "fine-tune":
+            df = df[df['split'] == 'fine-tune']
+        elif split == "dev":
+            df = df[df['split'] == 'dev']
+        elif split == "test":
+            df = df[df['split'] == 'test']
+        
+        print(f"Loaded {len(df)} samples for {split} split")
+        return df
+    
+    def prepare_training_data(self):
+        """Prepare complete training dataset"""
+        print("Preparing training data...")
+        
+        # Load training data
+        train_df = self.load_tsv_data("fine-tune")
+        dev_df = self.load_tsv_data("dev")
+        test_df = self.load_tsv_data("test")
+        
+        # Prepare data lists
+        train_data = []
+        dev_data = []
+        test_data = []
+        
+        # Process training data
+        for _, row in tqdm(train_df.iterrows(), total=len(train_df), desc="Processing train data"):
+            audio_id = row['id']
+            text = row['normalized_text']
+            audio_file = self.audio_root / f"{audio_id}.wav"
+            
+            if audio_file.exists():
+                train_data.append({
+                    'audio_path': str(audio_file),
+                    'text': text,
+                    'id': audio_id
+                })
+        
+        # Process dev data
+        for _, row in tqdm(dev_df.iterrows(), total=len(dev_df), desc="Processing dev data"):
+            audio_id = row['id']
+            text = row['normalized_text']
+            audio_file = self.audio_root / f"{audio_id}.wav"
+            
+            if audio_file.exists():
+                dev_data.append({
+                    'audio_path': str(audio_file),
+                    'text': text,
+                    'id': audio_id
+                })
+        
+        # Process test data
+        for _, row in tqdm(test_df.iterrows(), total=len(test_df), desc="Processing test data"):
+            audio_id = row['id']
+            text = row['normalized_text']
+            audio_file = self.audio_root / f"{audio_id}.wav"
+            
+            if audio_file.exists():
+                test_data.append({
+                    'audio_path': str(audio_file),
+                    'text': text,
+                    'id': audio_id
+                })
+        
+        print(f"Prepared {len(train_data)} train, {len(dev_data)} dev, {len(test_data)} test samples")
+        
+        return train_data, dev_data, test_data
+
 class WhisperTrainer(Trainer):
-    """Custom Whisper trainer with WER evaluation"""
+    """Custom Whisper trainer with WER evaluation for SLUE-VoxCeleb"""
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Use WER evaluator from Chapter 7
         self.wer_evaluator = WEREvaluator(use_external_package=False)
     
     def compute_loss(self, model, inputs, return_outputs=False):
@@ -26,9 +106,7 @@ class WhisperTrainer(Trainer):
         input_features = inputs["input_features"]
         labels = inputs["labels"]
         
-        # Forward pass
         outputs = model(input_features=input_features, labels=labels)
-        
         loss = outputs.loss
         return (loss, outputs) if return_outputs else loss
     
@@ -50,603 +128,356 @@ class WhisperTrainer(Trainer):
             wer = self.wer_evaluator.compute_wer(pred, label)
             wers.append(wer)
         
-        avg_wer = np.mean(wers)
-        
-        return {
-            "wer": avg_wer
-        }
+        return {"wer": np.mean(wers)}
 
 class WhisperFinetuner:
-    """Complete Whisper fine-tuning system"""
+    """Whisper full fine-tuning for SLUE-VoxCeleb dataset"""
     
     def __init__(self, config):
         self.config = config
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         
-        # Load model and processor
-        self.processor = WhisperProcessor.from_pretrained(config.model_name)
-        self.model = WhisperForConditionalGeneration.from_pretrained(config.model_name)
+        # Initialize model and processor
+        self.model = WhisperModel(config)
+        self.processor = self.model.processor
         
-        # Set language and task
-        self.processor.tokenizer.set_prefix_tokens(
-            language=config.language, task=config.task
-        )
-        self.model.config.forced_decoder_ids = self.processor.get_decoder_prompt_ids(
-            language=config.language, task=config.task
-        )
-        
-        self.model.to(self.device)
+        # Initialize WER evaluator
+        self.wer_evaluator = WEREvaluator(use_external_package=False)
     
-    def prepare_data(self, train_data, eval_data=None):
-        """Prepare data for training"""
+    def prepare_datasets(self, train_data, dev_data):
+        """Prepare datasets for training"""
+        print("Preparing datasets for training...")
+        
         # Create preprocessor
         preprocessor = WhisperDataPreprocessor(self.config.model_name)
         
-        # Prepare training data
-        train_dataset = preprocessor.prepare_dataset(train_data, self.config.language)
+        # Prepare datasets
+        train_dataset = preprocessor.prepare_dataset(train_data, language=self.config.language)
+        eval_dataset = preprocessor.prepare_dataset(dev_data, language=self.config.language)
         
-        # Prepare validation data
-        if eval_data:
-            eval_dataset = preprocessor.prepare_dataset(eval_data, self.config.language)
-        else:
-            eval_dataset = None
+        print(f"Prepared {len(train_dataset)} training samples and {len(eval_dataset)} evaluation samples")
         
         return train_dataset, eval_dataset
     
-    def create_trainer(self, train_dataset, eval_dataset=None):
-        """Create trainer"""
-        # Get training arguments
-        training_args = self.config.get_training_args()
+    def train(self, train_data, dev_data):
+        """Train Whisper model with complete dataset"""
+        print("Starting Whisper full fine-tuning...")
         
-        # Create trainer
+        # Prepare datasets
+        train_dataset, eval_dataset = self.prepare_datasets(train_data, dev_data)
+        
+        # Training arguments
+        training_args = TrainingArguments(
+            output_dir=self.config.output_dir,
+            num_train_epochs=self.config.num_train_epochs,
+            per_device_train_batch_size=self.config.per_device_train_batch_size,
+            per_device_eval_batch_size=self.config.per_device_eval_batch_size,
+            gradient_accumulation_steps=self.config.gradient_accumulation_steps,
+            learning_rate=self.config.learning_rate,
+            warmup_steps=self.config.warmup_steps,
+            max_steps=self.config.max_steps,
+            fp16=self.config.fp16,
+            evaluation_strategy=self.config.evaluation_strategy,
+            eval_steps=self.config.eval_steps,
+            save_steps=self.config.save_steps,
+            logging_steps=self.config.logging_steps,
+            save_total_limit=self.config.save_total_limit,
+            remove_unused_columns=self.config.remove_unused_columns,
+            group_by_length=self.config.group_by_length,
+            dataloader_pin_memory=self.config.dataloader_pin_memory,
+            load_best_model_at_end=True,
+            metric_for_best_model="wer",
+            greater_is_better=False,
+            push_to_hub=False,
+            report_to=None
+        )
+        
+        # Data collator
+        data_collator = DataCollatorForSeq2Seq(
+            tokenizer=self.processor.tokenizer,
+            model=self.model.model,
+            padding=True
+        )
+        
+        # Initialize trainer
         trainer = WhisperTrainer(
-            model=self.model,
+            model=self.model.model,
             args=training_args,
             train_dataset=train_dataset,
             eval_dataset=eval_dataset,
-            tokenizer=self.processor.tokenizer,
-            data_collator=WhisperDataPreprocessor(self.config.model_name).collate_fn
+            data_collator=data_collator,
+            tokenizer=self.processor.tokenizer
         )
         
-        return trainer
-    
-    def finetune(self, train_dataset, eval_dataset=None):
-        """Fine-tune model"""
-        # Create trainer
-        trainer = self.create_trainer(train_dataset, eval_dataset)
-        
-        # Start training
-        print("Starting fine-tuning...")
+        # Train
+        print("Starting training...")
         trainer.train()
         
         # Save model
         trainer.save_model()
         self.processor.save_pretrained(self.config.output_dir)
         
-        print(f"Fine-tuning completed! Model saved to: {self.config.output_dir}")
-        
+        print(f"Model saved to {self.config.output_dir}")
         return trainer
     
-    def evaluate(self, test_dataset):
+    def evaluate(self, test_data):
         """Evaluate model"""
-        # Create trainer
-        trainer = self.create_trainer(test_dataset, test_dataset)
+        print("Evaluating Whisper model...")
+        
+        # Prepare test dataset
+        preprocessor = WhisperDataPreprocessor(self.config.model_name)
+        test_dataset = preprocessor.prepare_dataset(test_data, language=self.config.language)
+        
+        # Training arguments for evaluation
+        eval_args = TrainingArguments(
+            output_dir="./eval_output",
+            per_device_eval_batch_size=self.config.per_device_eval_batch_size,
+            remove_unused_columns=False,
+            dataloader_pin_memory=False
+        )
+        
+        # Data collator
+        data_collator = DataCollatorForSeq2Seq(
+            tokenizer=self.processor.tokenizer,
+            model=self.model.model,
+            padding=True
+        )
+        
+        # Initialize trainer for evaluation
+        trainer = WhisperTrainer(
+            model=self.model.model,
+            args=eval_args,
+            eval_dataset=test_dataset,
+            data_collator=data_collator,
+            tokenizer=self.processor.tokenizer
+        )
         
         # Evaluate
-        results = trainer.evaluate()
+        eval_results = trainer.evaluate()
         
-        print("Evaluation results:")
-        print(f"WER: {results['eval_wer']:.4f}")
-        
-        return results
-    
-    def predict(self, audio_path):
-        """Predict text from audio"""
-        import librosa
-        
-        # Load audio
-        y, sr = librosa.load(audio_path, sr=16000)
-        
-        # Process audio
-        if len(y.shape) > 1:
-            y = y.mean(axis=1)
-        
-        # Extract features
-        input_features = self.processor(
-            y, 
-            sampling_rate=16000, 
-            return_tensors="pt"
-        ).input_features.to(self.device)
-        
-        # Generate
-        predicted_ids = self.model.generate(input_features)
-        
-        # Decode
-        transcription = self.processor.batch_decode(
-            predicted_ids, 
-            skip_special_tokens=True
-        )[0]
-        
-        return transcription
+        print(f"Evaluation results: {eval_results}")
+        return eval_results
 
 class WhisperLoRAFinetuner:
-    """Whisper LoRA fine-tuning system"""
+    """Whisper LoRA fine-tuning for SLUE-VoxCeleb dataset"""
     
     def __init__(self, config):
         self.config = config
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         
-        # Load model and processor
-        self.processor = WhisperProcessor.from_pretrained(config.model_name)
-        self.model = WhisperForConditionalGeneration.from_pretrained(config.model_name)
+        # Initialize LoRA model and processor
+        self.model = WhisperLoRAModel(config)
+        self.processor = self.model.processor
         
-        # Set language and task
-        self.processor.tokenizer.set_prefix_tokens(
-            language=config.language, task=config.task
-        )
-        self.model.config.forced_decoder_ids = self.processor.get_decoder_prompt_ids(
-            language=config.language, task=config.task
-        )
-        
-        # Configure LoRA
-        from peft import LoraConfig, get_peft_model, TaskType
-        self.lora_config = LoraConfig(
-            r=16,  # LoRA rank
-            lora_alpha=32,  # LoRA scaling parameter
-            target_modules=["q_proj", "v_proj"],  # Target modules
-            lora_dropout=0.1,
-            bias="none",
-            task_type=TaskType.SEQ_2_SEQ_LM
-        )
-        
-        # Apply LoRA
-        self.model = get_peft_model(self.model, self.lora_config)
-        
-        # Freeze original parameters
-        for name, param in self.model.named_parameters():
-            if "lora" not in name:
-                param.requires_grad = False
-        
-        self.model.to(self.device)
-        
-        # Print trainable parameters
-        self.model.print_trainable_parameters()
-    
-    def finetune(self, train_dataset, eval_dataset=None):
-        """LoRA fine-tuning"""
-        # Create trainer
-        trainer = self.create_trainer(train_dataset, eval_dataset)
-        
-        # Start training
-        print("Starting LoRA fine-tuning...")
-        trainer.train()
-        
-        # Save model
-        trainer.save_model()
-        self.processor.save_pretrained(self.config.output_dir)
-        
-        print(f"LoRA fine-tuning completed! Model saved to: {self.config.output_dir}")
-        
-        return trainer
-    
-    def create_trainer(self, train_dataset, eval_dataset=None):
-        """Create trainer"""
-        # Get training arguments
-        training_args = self.config.get_training_args()
-        
-        # Create trainer
-        trainer = WhisperTrainer(
-            model=self.model,
-            args=training_args,
-            train_dataset=train_dataset,
-            eval_dataset=eval_dataset,
-            tokenizer=self.processor.tokenizer,
-            data_collator=WhisperDataPreprocessor(self.config.model_name).collate_fn
-        )
-        
-        return trainer
-
-class MultilingualWhisperFinetuner:
-    """Multilingual Whisper fine-tuning system"""
-    
-    def __init__(self, config):
-        self.config = config
-        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-        
-        # Load model and processor
-        self.processor = WhisperProcessor.from_pretrained(config.model_name)
-        self.model = WhisperForConditionalGeneration.from_pretrained(config.model_name)
-        
-        self.model.to(self.device)
-    
-    def prepare_multilingual_data(self, data_dict):
-        """Prepare multilingual data"""
-        # data_dict format: {"zh": [data], "en": [data], ...}
-        all_data = []
-        
-        for language, data_list in data_dict.items():
-            for item in data_list:
-                item['language'] = language
-                all_data.append(item)
-        
-        return all_data
-    
-    def prepare_example_multilingual(self, example):
-        """Prepare multilingual example"""
-        import librosa
-        
-        # Load audio
-        audio_path = example['audio_path']
-        y, sr = librosa.load(audio_path, sr=16000)
-        
-        if len(y.shape) > 1:
-            y = y.mean(axis=1)
-        
-        # Set language and task
-        language = example['language']
-        self.processor.tokenizer.set_prefix_tokens(
-            language=language, task="transcribe"
-        )
-        
-        # Extract features
-        input_features = self.processor(
-            y, 
-            sampling_rate=16000, 
-            return_tensors="pt"
-        ).input_features[0]
-        
-        # Process text
-        text = example['text']
-        labels = self.processor(
-            text=text, 
-            return_tensors="pt"
-        ).input_ids[0]
-        
-        return {
-            "input_features": input_features,
-            "labels": labels,
-            "audio_path": audio_path,
-            "text": text,
-            "language": language
-        }
-    
-    def finetune_multilingual(self, data_dict, eval_data_dict=None):
-        """Multilingual fine-tuning"""
-        # Prepare data
-        train_data = self.prepare_multilingual_data(data_dict)
-        if eval_data_dict:
-            eval_data = self.prepare_multilingual_data(eval_data_dict)
-        else:
-            eval_data = None
-        
-        # Create datasets
-        from datasets import Dataset
-        train_dataset = Dataset.from_list(train_data)
-        train_dataset = train_dataset.map(
-            self.prepare_example_multilingual, 
-            remove_columns=train_dataset.column_names
-        )
-        
-        if eval_data:
-            eval_dataset = Dataset.from_list(eval_data)
-            eval_dataset = eval_dataset.map(
-                self.prepare_example_multilingual, 
-                remove_columns=eval_dataset.column_names
-            )
-        else:
-            eval_dataset = None
-        
-        # Create trainer
-        trainer = self.create_trainer(train_dataset, eval_dataset)
-        
-        # Start training
-        print("Starting multilingual fine-tuning...")
-        trainer.train()
-        
-        # Save model
-        trainer.save_model()
-        self.processor.save_pretrained(self.config.output_dir)
-        
-        print(f"Multilingual fine-tuning completed! Model saved to: {self.config.output_dir}")
-        
-        return trainer
-    
-    def create_trainer(self, train_dataset, eval_dataset=None):
-        """Create trainer"""
-        # Get training arguments
-        training_args = self.config.get_training_args()
-        
-        # Create trainer
-        trainer = WhisperTrainer(
-            model=self.model,
-            args=training_args,
-            train_dataset=train_dataset,
-            eval_dataset=eval_dataset,
-            tokenizer=self.processor.tokenizer,
-            data_collator=WhisperDataPreprocessor(self.config.model_name).collate_fn
-        )
-        
-        return trainer
-
-class WhisperEvaluator:
-    """Whisper model evaluator using Chapter 7 WER evaluation"""
-    
-    def __init__(self, model_path, processor_path=None):
-        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-        
-        # Load model
-        from transformers import WhisperForConditionalGeneration
-        self.model = WhisperForConditionalGeneration.from_pretrained(model_path)
-        self.model.to(self.device)
-        
-        # Load processor
-        if processor_path:
-            self.processor = WhisperProcessor.from_pretrained(processor_path)
-        else:
-            self.processor = WhisperProcessor.from_pretrained(model_path)
-        
-        # Use WER evaluator from Chapter 7
+        # Initialize WER evaluator
         self.wer_evaluator = WEREvaluator(use_external_package=False)
     
-    def evaluate_dataset(self, test_data):
-        """Evaluate dataset using Chapter 7 WER evaluation"""
-        predictions = []
-        references = []
+    def prepare_datasets(self, train_data, dev_data):
+        """Prepare datasets for training"""
+        print("Preparing datasets for LoRA training...")
         
-        print("Evaluating dataset...")
-        for item in tqdm(test_data, desc="Processing samples"):
-            # Predict
-            pred_text = self.predict(item['audio_path'])
-            predictions.append(pred_text)
-            references.append(item['text'])
+        # Create preprocessor
+        preprocessor = WhisperDataPreprocessor(self.config.model_name)
         
-        # Compute metrics using Chapter 7 evaluator
-        wer_stats, wers = self.wer_evaluator.compute_wer_statistics(predictions, references)
+        # Prepare datasets
+        train_dataset = preprocessor.prepare_dataset(train_data, language=self.config.language)
+        eval_dataset = preprocessor.prepare_dataset(dev_data, language=self.config.language)
         
-        return {
-            'wer_stats': wer_stats,
-            'individual_wers': wers,
-            'predictions': predictions,
-            'references': references
-        }
+        print(f"Prepared {len(train_dataset)} training samples and {len(eval_dataset)} evaluation samples")
+        
+        return train_dataset, eval_dataset
     
-    def predict(self, audio_path):
-        """Predict single audio"""
-        import librosa
+    def train(self, train_data, dev_data):
+        """Train Whisper LoRA model with complete dataset"""
+        print("Starting Whisper LoRA fine-tuning...")
         
-        # Load audio
-        y, sr = librosa.load(audio_path, sr=16000)
+        # Prepare datasets
+        train_dataset, eval_dataset = self.prepare_datasets(train_data, dev_data)
         
-        if len(y.shape) > 1:
-            y = y.mean(axis=1)
+        # Training arguments
+        training_args = TrainingArguments(
+            output_dir=f"{self.config.output_dir}_lora",
+            num_train_epochs=self.config.num_train_epochs,
+            per_device_train_batch_size=self.config.per_device_train_batch_size,
+            per_device_eval_batch_size=self.config.per_device_eval_batch_size,
+            gradient_accumulation_steps=self.config.gradient_accumulation_steps,
+            learning_rate=self.config.learning_rate * 2,  # Higher LR for LoRA
+            warmup_steps=self.config.warmup_steps,
+            max_steps=self.config.max_steps,
+            fp16=self.config.fp16,
+            evaluation_strategy=self.config.evaluation_strategy,
+            eval_steps=self.config.eval_steps,
+            save_steps=self.config.save_steps,
+            logging_steps=self.config.logging_steps,
+            save_total_limit=self.config.save_total_limit,
+            remove_unused_columns=self.config.remove_unused_columns,
+            group_by_length=self.config.group_by_length,
+            dataloader_pin_memory=self.config.dataloader_pin_memory,
+            load_best_model_at_end=True,
+            metric_for_best_model="wer",
+            greater_is_better=False,
+            push_to_hub=False,
+            report_to=None
+        )
         
-        # Extract features
-        input_features = self.processor(
-            y, 
-            sampling_rate=16000, 
-            return_tensors="pt"
-        ).input_features.to(self.device)
+        # Data collator
+        data_collator = DataCollatorForSeq2Seq(
+            tokenizer=self.processor.tokenizer,
+            model=self.model.model,
+            padding=True
+        )
         
-        # Generate
-        predicted_ids = self.model.generate(input_features)
+        # Initialize trainer
+        trainer = WhisperTrainer(
+            model=self.model.model,
+            args=training_args,
+            train_dataset=train_dataset,
+            eval_dataset=eval_dataset,
+            data_collator=data_collator,
+            tokenizer=self.processor.tokenizer
+        )
         
-        # Decode
-        transcription = self.processor.batch_decode(
-            predicted_ids, 
-            skip_special_tokens=True
-        )[0]
-        
-        return transcription
-    
-    def batch_predict(self, audio_paths):
-        """Batch prediction"""
-        results = []
-        
-        for audio_path in tqdm(audio_paths, desc="Batch prediction"):
-            try:
-                text = self.predict(audio_path)
-                results.append({
-                    'audio_path': audio_path,
-                    'text': text,
-                    'success': True
-                })
-            except Exception as e:
-                results.append({
-                    'audio_path': audio_path,
-                    'text': '',
-                    'success': False,
-                    'error': str(e)
-                })
-        
-        return results
-
-def main():
-    """Main function for complete Whisper training system"""
-    import argparse
-    
-    parser = argparse.ArgumentParser(description='Complete Whisper Training System')
-    parser.add_argument('--mode', type=str, default='train', 
-                       choices=['train', 'lora', 'multilingual', 'evaluate', 'inference'],
-                       help='Running mode')
-    parser.add_argument('--config', type=str, default=None,
-                       help='Config file path')
-    parser.add_argument('--audio_path', type=str, default=None,
-                       help='Audio file path for inference')
-    parser.add_argument('--model_path', type=str, default=None,
-                       help='Model path for inference')
-    
-    args = parser.parse_args()
-    
-    # Load configuration
-    config = WhisperFinetuningConfig()
-    if args.config and os.path.exists(args.config):
-        import json
-        with open(args.config, 'r') as f:
-            config_dict = json.load(f)
-            for key, value in config_dict.items():
-                setattr(config, key, value)
-    
-    # Create output directory
-    os.makedirs(config.output_dir, exist_ok=True)
-    
-    # Set device
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    print(f"Using device: {device}")
-    
-    if args.mode == 'train':
-        # Training mode
-        print("Starting training...")
-        
-        # Create sample data (replace with actual data loading)
-        train_data = [
-            {"audio_path": "train1.wav", "text": "hello world"},
-            {"audio_path": "train2.wav", "text": "good morning"}
-        ]
-        eval_data = [
-            {"audio_path": "eval1.wav", "text": "test audio"},
-            {"audio_path": "eval2.wav", "text": "evaluation data"}
-        ]
-        
-        # Create fine-tuner
-        finetuner = WhisperFinetuner(config)
-        
-        # Prepare data
-        train_dataset, eval_dataset = finetuner.prepare_data(train_data, eval_data)
-        
-        # Fine-tune
-        trainer = finetuner.finetune(train_dataset, eval_dataset)
-        
-        print("Training completed!")
-    
-    elif args.mode == 'lora':
-        # LoRA training mode
+        # Train
         print("Starting LoRA training...")
+        trainer.train()
         
-        # Create sample data
-        train_data = [
-            {"audio_path": "train1.wav", "text": "hello world"},
-            {"audio_path": "train2.wav", "text": "good morning"}
-        ]
+        # Save model
+        trainer.save_model()
+        self.processor.save_pretrained(f"{self.config.output_dir}_lora")
         
-        # Create LoRA fine-tuner
-        lora_finetuner = WhisperLoRAFinetuner(config)
-        
-        # Prepare data
-        train_dataset, _ = lora_finetuner.prepare_data(train_data)
-        
-        # LoRA fine-tune
-        trainer = lora_finetuner.finetune(train_dataset)
-        
-        print("LoRA training completed!")
+        print(f"LoRA model saved to {self.config.output_dir}_lora")
+        return trainer
     
-    elif args.mode == 'multilingual':
-        # Multilingual training mode
-        print("Starting multilingual training...")
+    def evaluate(self, test_data):
+        """Evaluate LoRA model"""
+        print("Evaluating Whisper LoRA model...")
         
-        # Create sample multilingual data
-        data_dict = {
-            "zh": [
-                {"audio_path": "zh1.wav", "text": "你好世界"},
-                {"audio_path": "zh2.wav", "text": "今天天气很好"}
-            ],
-            "en": [
-                {"audio_path": "en1.wav", "text": "hello world"},
-                {"audio_path": "en2.wav", "text": "nice weather today"}
-            ]
-        }
+        # Prepare test dataset
+        preprocessor = WhisperDataPreprocessor(self.config.model_name)
+        test_dataset = preprocessor.prepare_dataset(test_data, language=self.config.language)
         
-        # Create multilingual fine-tuner
-        multilingual_finetuner = MultilingualWhisperFinetuner(config)
+        # Training arguments for evaluation
+        eval_args = TrainingArguments(
+            output_dir="./eval_output_lora",
+            per_device_eval_batch_size=self.config.per_device_eval_batch_size,
+            remove_unused_columns=False,
+            dataloader_pin_memory=False
+        )
         
-        # Multilingual fine-tune
-        trainer = multilingual_finetuner.finetune_multilingual(data_dict)
+        # Data collator
+        data_collator = DataCollatorForSeq2Seq(
+            tokenizer=self.processor.tokenizer,
+            model=self.model.model,
+            padding=True
+        )
         
-        print("Multilingual training completed!")
-    
-    elif args.mode == 'evaluate':
-        # Evaluation mode
-        print("Starting evaluation...")
-        
-        # Create sample test data
-        test_data = [
-            {"audio_path": "test1.wav", "text": "test audio one"},
-            {"audio_path": "test2.wav", "text": "test audio two"}
-        ]
-        
-        # Create evaluator
-        model_path = args.model_path or config.output_dir
-        evaluator = WhisperEvaluator(model_path)
+        # Initialize trainer for evaluation
+        trainer = WhisperTrainer(
+            model=self.model.model,
+            args=eval_args,
+            eval_dataset=test_dataset,
+            data_collator=data_collator,
+            tokenizer=self.processor.tokenizer
+        )
         
         # Evaluate
-        results = evaluator.evaluate_dataset(test_data)
+        eval_results = trainer.evaluate()
         
-        print("Evaluation results:")
-        print(f"WER Statistics: {results['wer_stats']}")
+        print(f"LoRA evaluation results: {eval_results}")
+        return eval_results
+
+class CompleteWhisperTrainingSystem:
+    """Complete Whisper training system for SLUE-VoxCeleb"""
     
-    elif args.mode == 'inference':
-        # Inference mode
-        if args.audio_path is None:
-            print("Inference mode requires audio path!")
-            return
+    def __init__(self, config):
+        self.config = config
+        self.data_manager = SLUEVoxCelebDataManager()
+        self.full_finetuner = WhisperFinetuner(config)
+        self.lora_finetuner = WhisperLoRAFinetuner(config)
+    
+    def run_full_training(self):
+        """Run complete full fine-tuning"""
+        print("=== Starting Complete Full Fine-tuning ===")
         
-        print("Starting inference...")
+        # Prepare data
+        train_data, dev_data, test_data = self.data_manager.prepare_training_data()
         
-        # Create inference system
-        model_path = args.model_path or config.output_dir
-        inference = OptimizedWhisperInference(model_path)
+        # Train model
+        trainer = self.full_finetuner.train(train_data, dev_data)
         
-        # Execute inference
-        text = inference.predict_with_options(args.audio_path)
+        # Evaluate on test set
+        print("Evaluating on test set...")
+        test_results = self.full_finetuner.evaluate(test_data)
         
-        print(f"Audio file: {args.audio_path}")
-        print(f"Recognition result: {text}")
+        print("Full fine-tuning completed!")
+        return trainer, test_results
+    
+    def run_lora_training(self):
+        """Run complete LoRA fine-tuning"""
+        print("=== Starting Complete LoRA Fine-tuning ===")
+        
+        # Prepare data
+        train_data, dev_data, test_data = self.data_manager.prepare_training_data()
+        
+        # Train LoRA model
+        trainer = self.lora_finetuner.train(train_data, dev_data)
+        
+        # Evaluate on test set
+        print("Evaluating LoRA model on test set...")
+        test_results = self.lora_finetuner.evaluate(test_data)
+        
+        print("LoRA fine-tuning completed!")
+        return trainer, test_results
+    
+    def run_both_training(self):
+        """Run both full and LoRA training"""
+        print("=== Starting Both Full and LoRA Training ===")
+        
+        # Prepare data once
+        train_data, dev_data, test_data = self.data_manager.prepare_training_data()
+        
+        # Full fine-tuning
+        print("\n--- Full Fine-tuning ---")
+        full_trainer = self.full_finetuner.train(train_data, dev_data)
+        full_results = self.full_finetuner.evaluate(test_data)
+        
+        # LoRA fine-tuning
+        print("\n--- LoRA Fine-tuning ---")
+        lora_trainer = self.lora_finetuner.train(train_data, dev_data)
+        lora_results = self.lora_finetuner.evaluate(test_data)
+        
+        # Compare results
+        print("\n=== Training Results Comparison ===")
+        print(f"Full Fine-tuning WER: {full_results.get('wer', 'N/A')}")
+        print(f"LoRA Fine-tuning WER: {lora_results.get('wer', 'N/A')}")
+        
+        return {
+            'full_trainer': full_trainer,
+            'lora_trainer': lora_trainer,
+            'full_results': full_results,
+            'lora_results': lora_results
+        }
 
 if __name__ == '__main__':
-    # Test the complete Whisper training system
-    print("Testing Complete Whisper Training System...")
-    
-    # Create sample configuration
+    # Initialize configuration
     config = WhisperFinetuningConfig()
-    config.output_dir = './test_whisper_checkpoints'
-    config.num_train_epochs = 1
-    config.per_device_train_batch_size = 2
     
-    # Create output directory
-    os.makedirs(config.output_dir, exist_ok=True)
+    # Create complete training system
+    training_system = CompleteWhisperTrainingSystem(config)
     
-    # Test model creation
-    print("Testing model creation...")
-    try:
-        finetuner = WhisperFinetuner(config)
-        print("Whisper fine-tuner created successfully")
-    except Exception as e:
-        print(f"Model creation test failed: {e}")
+    # Run full training
+    print("Starting full fine-tuning...")
+    full_trainer, full_results = training_system.run_full_training()
+    print(f"Full training completed with WER: {full_results.get('wer', 'N/A')}")
     
-    # Test LoRA model creation
-    print("Testing LoRA model creation...")
-    try:
-        lora_finetuner = WhisperLoRAFinetuner(config)
-        print("LoRA fine-tuner created successfully")
-    except Exception as e:
-        print(f"LoRA model creation test failed: {e}")
+    # Run LoRA training
+    print("\nStarting LoRA fine-tuning...")
+    lora_trainer, lora_results = training_system.run_lora_training()
+    print(f"LoRA training completed with WER: {lora_results.get('wer', 'N/A')}")
     
-    # Test multilingual model creation
-    print("Testing multilingual model creation...")
-    try:
-        multilingual_finetuner = MultilingualWhisperFinetuner(config)
-        print("Multilingual fine-tuner created successfully")
-    except Exception as e:
-        print(f"Multilingual model creation test failed: {e}")
+    # Final comparison
+    print("\n=== Final Results ===")
+    print(f"Full Fine-tuning WER: {full_results.get('wer', 'N/A')}")
+    print(f"LoRA Fine-tuning WER: {lora_results.get('wer', 'N/A')}")
     
-    # Test WER evaluator integration
-    print("Testing WER evaluator integration...")
-    try:
-        wer_evaluator = WEREvaluator(use_external_package=False)
-        sample_predictions = ["hello world", "good morning"]
-        sample_references = ["hello world", "good morning"]
-        wers = wer_evaluator.compute_wer_batch(sample_predictions, sample_references)
-        print(f"WER evaluation test successful: {wers}")
-    except Exception as e:
-        print(f"WER evaluator test failed: {e}")
-    
-    print("Complete Whisper training system test completed successfully!")
+    print("\nTraining completed successfully!")

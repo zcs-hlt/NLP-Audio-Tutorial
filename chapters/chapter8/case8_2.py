@@ -5,12 +5,12 @@ from transformers import WhisperProcessor, WhisperForConditionalGeneration
 from peft import LoraConfig, get_peft_model, TaskType
 
 class WhisperFinetuningConfig:
-    """Whisper fine-tuning configuration"""
+    """Whisper fine-tuning configuration for SLUE-VoxCeleb dataset"""
     
     def __init__(self):
         # Model configuration
         self.model_name = "openai/whisper-base"
-        self.language = "zh"
+        self.language = "zh"  # SLUE-VoxCeleb is Chinese dataset
         self.task = "transcribe"
         
         # Training configuration
@@ -75,7 +75,7 @@ class WhisperFinetuningConfig:
         )
 
 class WhisperModel:
-    """Whisper model wrapper"""
+    """Whisper model wrapper for SLUE-VoxCeleb dataset"""
     
     def __init__(self, config):
         self.config = config
@@ -85,7 +85,7 @@ class WhisperModel:
         self.processor = WhisperProcessor.from_pretrained(config.model_name)
         self.model = WhisperForConditionalGeneration.from_pretrained(config.model_name)
         
-        # Set language and task
+        # Set language and task for Chinese (SLUE-VoxCeleb)
         self.processor.tokenizer.set_prefix_tokens(
             language=config.language, task=config.task
         )
@@ -133,7 +133,7 @@ class WhisperModel:
         return transcription
 
 class WhisperLoRAModel:
-    """Whisper model with LoRA fine-tuning"""
+    """Whisper model with LoRA fine-tuning for SLUE-VoxCeleb dataset"""
     
     def __init__(self, config):
         self.config = config
@@ -143,7 +143,7 @@ class WhisperLoRAModel:
         self.processor = WhisperProcessor.from_pretrained(config.model_name)
         self.model = WhisperForConditionalGeneration.from_pretrained(config.model_name)
         
-        # Set language and task
+        # Set language and task for Chinese (SLUE-VoxCeleb)
         self.processor.tokenizer.set_prefix_tokens(
             language=config.language, task=config.task
         )
@@ -216,119 +216,10 @@ class WhisperLoRAModel:
         )
         return transcription
 
-class OptimizedWhisperInference:
-    """Optimized Whisper inference model"""
-    
-    def __init__(self, model_path, processor_path=None):
-        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-        
-        # Load model
-        self.model = WhisperForConditionalGeneration.from_pretrained(model_path)
-        self.model.to(self.device)
-        self.model.eval()
-        
-        # Load processor
-        if processor_path:
-            self.processor = WhisperProcessor.from_pretrained(processor_path)
-        else:
-            self.processor = WhisperProcessor.from_pretrained(model_path)
-        
-        # Optimization settings
-        self.model.config.use_cache = True
-        self.model.config.forced_decoder_ids = None
-    
-    def predict_with_options(self, audio_path, **kwargs):
-        """Prediction with options"""
-        import librosa
-        
-        # Load audio
-        y, sr = librosa.load(audio_path, sr=16000)
-        
-        if len(y.shape) > 1:
-            y = y.mean(axis=1)
-        
-        # Extract features
-        input_features = self.processor(
-            y, 
-            sampling_rate=16000, 
-            return_tensors="pt"
-        ).input_features.to(self.device)
-        
-        # Generation options
-        generation_kwargs = {
-            "max_length": kwargs.get("max_length", 448),
-            "num_beams": kwargs.get("num_beams", 1),
-            "do_sample": kwargs.get("do_sample", False),
-            "temperature": kwargs.get("temperature", 1.0),
-            "top_k": kwargs.get("top_k", 50),
-            "top_p": kwargs.get("top_p", 1.0),
-            "repetition_penalty": kwargs.get("repetition_penalty", 1.0),
-            "length_penalty": kwargs.get("length_penalty", 1.0),
-            "early_stopping": kwargs.get("early_stopping", True)
-        }
-        
-        # Generate
-        with torch.no_grad():
-            predicted_ids = self.model.generate(
-                input_features, 
-                **generation_kwargs
-            )
-        
-        # Decode
-        transcription = self.processor.batch_decode(
-            predicted_ids, 
-            skip_special_tokens=True
-        )[0]
-        
-        return transcription
-    
-    def predict_with_language(self, audio_path, language="zh"):
-        """Prediction with specified language"""
-        # Set language
-        self.processor.tokenizer.set_prefix_tokens(
-            language=language, task="transcribe"
-        )
-        self.model.config.forced_decoder_ids = self.processor.get_decoder_prompt_ids(
-            language=language, task="transcribe"
-        )
-        
-        return self.predict_with_options(audio_path)
-    
-    def predict_with_timestamps(self, audio_path):
-        """Prediction with timestamps"""
-        import librosa
-        
-        # Load audio
-        y, sr = librosa.load(audio_path, sr=16000)
-        
-        if len(y.shape) > 1:
-            y = y.mean(axis=1)
-        
-        # Extract features
-        input_features = self.processor(
-            y, 
-            sampling_rate=16000, 
-            return_tensors="pt"
-        ).input_features.to(self.device)
-        
-        # Generate with timestamps
-        with torch.no_grad():
-            predicted_ids = self.model.generate(
-                input_features,
-                return_timestamps=True
-            )
-        
-        # Decode
-        transcription = self.processor.batch_decode(
-            predicted_ids, 
-            skip_special_tokens=True
-        )[0]
-        
-        return transcription
 
 if __name__ == '__main__':
-    # Test Whisper model implementation
-    print("Testing Whisper model implementation...")
+    # Test Whisper model implementation for SLUE-VoxCeleb
+    print("Testing Whisper model implementation for SLUE-VoxCeleb...")
     
     # Test configuration
     print("\n=== Testing Configuration ===")
