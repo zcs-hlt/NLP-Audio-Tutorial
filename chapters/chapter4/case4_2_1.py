@@ -64,9 +64,6 @@ class Wav2Vec2ForEmotionClassification(nn.Module):
         }
 
 if __name__ == '__main__':
-    # Test Wav2Vec2 emotion classification model
-    print("Testing Wav2Vec2 emotion classification model...")
-    
     # Initialize model
     model = Wav2Vec2ForEmotionClassification()
     
@@ -75,11 +72,8 @@ if __name__ == '__main__':
     print(f"Model: {model_info['model_name']}")
     print(f"Total parameters: {model_info['total_parameters']:,}")
     print(f"Trainable parameters: {model_info['trainable_parameters']:,}")
-    print(f"Number of classes: {model_info['num_classes']}")
-    print(f"Emotion labels: {model_info['emotion_labels']}")
     
     # Test model forward pass
-    print("\nTesting model forward pass...")
     batch_size = 2
     seq_length = 1000
     input_values = torch.randn(batch_size, seq_length)
@@ -88,15 +82,4 @@ if __name__ == '__main__':
     with torch.no_grad():
         outputs = model(input_values, attention_mask)
         print(f"Input shape: {input_values.shape}")
-        print(f"Attention mask shape: {attention_mask.shape}")
         print(f"Output shape: {outputs.shape}")
-        print(f"Output logits: {outputs}")
-    
-    # Test without attention mask
-    print("\nTesting without attention mask...")
-    with torch.no_grad():
-        outputs_no_mask = model(input_values)
-        print(f"Output shape (no mask): {outputs_no_mask.shape}")
-        print(f"Output logits (no mask): {outputs_no_mask}")
-    
-    print(f"\nWav2Vec2 emotion classification model test completed successfully!")

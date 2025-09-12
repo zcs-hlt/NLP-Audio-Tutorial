@@ -330,76 +330,25 @@ class SLUEVoxCelebASRDataProcessor:
 
 
 if __name__ == '__main__':
-    # Test SLUE-VoxCeleb ASR data processing system
-    print("Testing SLUE-VoxCeleb ASR data processing system...")
-    
-    # Create sample data for demonstration
-    sample_data = {
-        'id': [f'asr_sample_{i}' for i in range(100)],
-        'normalized_text': [f'Sample text {i} for ASR testing' for i in range(100)],
-        'speaker_id': [f'speaker_{i%20}' for i in range(100)],
-        'split': ['train'] * 80 + ['test'] * 20,
-        'start_second': [0.0] * 100,
-        'end_second': [5.0] * 100
-    }
-    
-    # Create sample TSV file
-    sample_df = pd.DataFrame(sample_data)
-    sample_tsv_path = 'sample_asr_data.tsv'
-    sample_df.to_csv(sample_tsv_path, sep='\t', index=False)
-    
-    # Create sample audio files for demonstration
-    print("Creating sample audio files...")
-    sample_rate = 16000
-    duration = 5.0
-    t = np.linspace(0, duration, int(sample_rate * duration))
-    
-    audio_files = []
-    for i in range(20):
-        # Generate different audio signals
-        freq = 440 + i * 50
-        y = np.sin(2 * np.pi * freq * t) + 0.1 * np.random.randn(len(t))
-        y = y / np.max(np.abs(y))
-        
-        filename = f"data/slue-voxceleb/asr_sample_{i%20}.wav"
-        os.makedirs(os.path.dirname(filename), exist_ok=True)
-        librosa.output.write_wav(filename, y, sample_rate)
-        audio_files.append(filename)
+    # Load SLUE-VoxCeleb ASR dataset
+    df = pd.read_csv("../data/slue-voxceleb/slue-voxceleb_fine-tune.tsv", sep='\t')
     
     # Initialize ASR data processor
-    print("Initializing ASR data processor...")
     processor = SLUEVoxCelebASRDataProcessor()
     
     # Load and preprocess data
-    print("Loading and preprocessing data...")
-    df = processor.load_slue_voxceleb_asr_data(sample_tsv_path)
     df_processed, vocab = processor.preprocess_asr_data(df)
     
     print(f"ASR dataset size: {len(df_processed)}")
     print(f"Vocabulary size: {len(vocab)}")
-    print(f"Sample vocabulary: {vocab[:10]}")
-    
-    # Get dataset statistics
-    stats = processor.get_dataset_statistics(df_processed)
-    print(f"Dataset statistics: {stats}")
     
     # Create dataset
-    print("Creating ASR dataset...")
     dataset = processor.create_dataset(df_processed, max_audio_length=10.0)
     
     print(f"Dataset size: {len(dataset)}")
     print(f"Vocabulary size: {dataset.get_vocab_size()}")
     
-    # Test data loading
-    print("\nTesting data loading...")
-    for i in range(min(3, len(dataset))):
-        sample = dataset[i]
-        print(f"Sample {i}: Features shape: {sample['features'].shape}, "
-              f"Text indices length: {len(sample['text_indices'])}, "
-              f"Text: {sample['text']}")
-    
     # Create data loaders
-    print("\nCreating data loaders...")
     train_loader, val_loader, test_loader = processor.create_data_loaders(
         dataset, batch_size=4, train_ratio=0.8, val_ratio=0.1
     )
@@ -407,23 +356,3 @@ if __name__ == '__main__':
     print(f"Train loader: {len(train_loader)} batches")
     print(f"Validation loader: {len(val_loader)} batches")
     print(f"Test loader: {len(test_loader)} batches")
-    
-    # Test batch loading
-    print("\nTesting batch loading...")
-    for batch_idx, batch in enumerate(train_loader):
-        print(f"Batch {batch_idx}: Features shape: {batch['features'].shape}, "
-              f"Feature lengths: {batch['feature_lengths']}, "
-              f"Text lengths: {batch['text_lengths']}, "
-              f"Number of texts: {len(batch['texts'])}")
-        if batch_idx >= 2:  # Test first 3 batches
-            break
-    
-    print(f"\nSLUE-VoxCeleb ASR data processing system test completed successfully!")
-    print(f"Sample TSV file created: {sample_tsv_path}")
-    
-    # Clean up sample files
-    os.remove(sample_tsv_path)
-    for audio_file in audio_files:
-        os.remove(audio_file)
-    os.rmdir("data/slue-voxceleb")
-    os.rmdir("data")

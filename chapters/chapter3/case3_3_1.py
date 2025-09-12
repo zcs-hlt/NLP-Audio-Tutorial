@@ -144,9 +144,6 @@ class AudioTransformer(nn.Module):
         return output
 
 if __name__ == '__main__':
-    # Test the model implementation
-    print("Testing Transformer-based audio emotion recognition model...")
-
     # Initialize model
     model = AudioTransformer(
         input_dim=13,  # MFCC feature dimension
@@ -155,29 +152,11 @@ if __name__ == '__main__':
         num_layers=2,
         num_classes=3
     )
-
+    
     print(f"Model parameters: {sum(p.numel() for p in model.parameters()):,}")
-
+    
     # Test model forward pass
-    print("\nTesting model forward pass...")
     sample_input = torch.randn(4, 100, 13)  # batch_size=4, seq_len=100, feature_dim=13
     output = model(sample_input)
     print(f"Input shape: {sample_input.shape}")
     print(f"Output shape: {output.shape}")
-
-    # Test individual components
-    print("\nTesting individual components...")
-
-    # Test MultiHeadAttention
-    attention = MultiHeadAttention(d_model=128, num_heads=4)
-    attn_output, attn_weights = attention(sample_input, sample_input, sample_input)
-    print(f"Attention output shape: {attn_output.shape}")
-    print(f"Attention weights shape: {attn_weights.shape}")
-
-    # Test PositionalEncoding
-    pos_encoding = PositionalEncoding(d_model=128)
-    pos_output = pos_encoding(sample_input.transpose(0, 1))
-    print(f"Positional encoding output shape: {pos_output.shape}")
-
-    print(f"\nTransformer model implementation completed successfully!")
-    print(f"Model is ready for training and inference.")

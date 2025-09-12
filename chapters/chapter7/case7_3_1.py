@@ -209,87 +209,21 @@ class ASREvaluator:
 
 if __name__ == '__main__':
     # Test WER evaluation system
-    print("Testing WER evaluation system...")
-    
-    # Create sample data
-    sample_predictions = [
-        "hello world",
-        "how are you",
-        "good morning",
-        "thank you very much",
-        "see you later"
-    ]
-    
-    sample_targets = [
-        "hello world",
-        "how are you doing",
-        "good morning",
-        "thank you",
-        "see you tomorrow"
-    ]
-    
-    print(f"Sample predictions: {sample_predictions}")
-    print(f"Sample targets: {sample_targets}")
+    sample_predictions = ["hello world", "how are you", "good morning"]
+    sample_targets = ["hello world", "how are you doing", "good morning"]
     
     # Test manual WER calculation
-    print("\n=== Testing Manual WER Calculation ===")
     manual_evaluator = WEREvaluator(use_external_package=False)
-    
-    for i, (pred, target) in enumerate(zip(sample_predictions, sample_targets)):
-        wer = manual_evaluator.compute_wer(pred, target)
-        print(f"Sample {i+1}: WER = {wer:.4f}")
-        print(f"  Prediction: '{pred}'")
-        print(f"  Target: '{target}'")
-    
-    # Test batch WER calculation
-    print("\n=== Testing Batch WER Calculation ===")
     wer_stats, wers = manual_evaluator.compute_wer_statistics(sample_predictions, sample_targets)
     
     print(f"WER Statistics:")
-    print(f"  Mean WER: {wer_stats['mean_wer']:.4f}")
-    print(f"  Std WER: {wer_stats['std_wer']:.4f}")
-    print(f"  Min WER: {wer_stats['min_wer']:.4f}")
-    print(f"  Max WER: {wer_stats['max_wer']:.4f}")
-    print(f"  Median WER: {wer_stats['median_wer']:.4f}")
-    print(f"  Perfect matches: {wer_stats['perfect_matches']}/{wer_stats['total_samples']}")
+    print(f"Mean WER: {wer_stats['mean_wer']:.4f}")
+    print(f"Perfect matches: {wer_stats['perfect_matches']}/{wer_stats['total_samples']}")
     
     # Test external package WER calculation (if available)
     if JIWER_AVAILABLE:
-        print("\n=== Testing External Package WER Calculation ===")
         external_evaluator = WEREvaluator(use_external_package=True)
-        
-        for i, (pred, target) in enumerate(zip(sample_predictions, sample_targets)):
-            wer = external_evaluator.compute_wer(pred, target)
-            print(f"Sample {i+1}: WER = {wer:.4f}")
-        
-        # Compare methods
-        print("\n=== Comparing WER Calculation Methods ===")
         comparison = external_evaluator.compare_wer_methods(sample_predictions, sample_targets)
-        
-        if comparison['external_mean'] is not None:
-            print(f"Method comparison completed successfully!")
-            print(f"Difference between methods: {comparison['difference']:.6f}")
-        else:
-            print("External package not available for comparison")
+        print(f"Method comparison difference: {comparison['difference']:.6f}")
     else:
-        print("\n=== External Package Not Available ===")
-        print("jiwer package not installed. Only manual calculation available.")
-        print("To install: pip install jiwer")
-    
-    # Test edge cases
-    print("\n=== Testing Edge Cases ===")
-    edge_cases = [
-        ("", ""),  # Empty strings
-        ("hello", ""),  # Empty target
-        ("", "hello"),  # Empty prediction
-        ("hello world", "hello world"),  # Perfect match
-        ("abc def", "xyz uvw"),  # Complete mismatch
-    ]
-    
-    for i, (pred, target) in enumerate(edge_cases):
-        wer = manual_evaluator.compute_wer(pred, target)
-        print(f"Edge case {i+1}: WER = {wer:.4f}")
-        print(f"  Prediction: '{pred}'")
-        print(f"  Target: '{target}'")
-    
-    print(f"\nWER evaluation system test completed successfully!")
+        print("jiwer package not available")

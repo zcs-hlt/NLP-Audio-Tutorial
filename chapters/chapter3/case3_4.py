@@ -75,19 +75,12 @@ class EmotionRecognitionSystem:
         results = []
         
         for audio_path in audio_paths:
-            try:
-                emotion = self.predict(audio_path)
-                results.append({
-                    'audio_path': audio_path,
-                    'emotion': emotion,
-                    'status': 'success'
-                })
-            except Exception as e:
-                results.append({
-                    'audio_path': audio_path,
-                    'emotion': None,
-                    'status': f'error: {str(e)}'
-                })
+            emotion = self.predict(audio_path)
+            results.append({
+                'audio_path': audio_path,
+                'emotion': emotion,
+                'status': 'success'
+            })
         
         return results
     
@@ -205,90 +198,38 @@ class EmotionRecognitionSystem:
         return results
 
 if __name__ == '__main__':
-    # Complete emotion recognition system training and evaluation
-    print("Starting complete emotion recognition system training...")
-
-    # Create sample data for demonstration
-    sample_data = {
-        'id': [f'sample_{i}' for i in range(200)],
-        'normalized_text': [f'Sample text {i}' for i in range(200)],
-        'speaker_id': [f'speaker_{i%20}' for i in range(200)],
-        'split': ['train'] * 160 + ['test'] * 40,
-        'sentiment': ['Positive'] * 80 + ['Negative'] * 70 + ['Neutral'] * 50,
-        'start_second': [0.0] * 200,
-        'end_second': [5.0] * 200
-    }
-
-    # Create sample TSV file
-    sample_df = pd.DataFrame(sample_data)
-    sample_tsv_path = 'sample_slue_voxceleb.tsv'
-    sample_df.to_csv(sample_tsv_path, sep='\t', index=False)
-
-    # Initialize dataset
+    # Initialize emotion recognition system
+    system = EmotionRecognitionSystem()
+    
+    # Load SLUE-VoxCeleb dataset
     dataset = SLUEVoxCelebDataset(
-        data_path=sample_tsv_path,
+        data_path="../data/slue-voxceleb/slue-voxceleb_fine-tune.tsv",
         target_sr=16000,
         max_duration=5.0
     )
-
+    
     print(f"Dataset size: {len(dataset)}")
-    print(f"Emotion distribution:\n{dataset.get_emotion_distribution()}")
-
+    
     # Create data loaders
-    print("\nCreating data loaders...")
     train_loader, val_loader, test_loader = create_data_loaders(
         dataset, batch_size=8, train_ratio=0.8, val_ratio=0.1
     )
-
-    print(f"Train loader: {len(train_loader)} batches")
-    print(f"Validation loader: {len(val_loader)} batches")
-    print(f"Test loader: {len(test_loader)} batches")
-
-    # Initialize system
-    system = EmotionRecognitionSystem()
-
+    
     # Train the model
-    print("\nStarting model training...")
+    print("Starting model training...")
     model_save_path = "emotion_recognition_model.pth"
     training_history = system.train_model(
         train_loader=train_loader,
         val_loader=val_loader,
-        num_epochs=5,
+        num_epochs=10,
         learning_rate=0.001,
         save_path=model_save_path
     )
-
+    
     # Evaluate the trained model
-    print("\nEvaluating trained model...")
+    print("Evaluating trained model...")
     test_results = system.evaluate_model(test_loader)
-
-    # Test prediction with trained model
-    print("\nTesting prediction with trained model...")
-    sample_audio_path = "sample_audio.wav"
-    # Generate sample audio for testing
-    duration = 5.0
-    sample_rate = 16000
-    t = np.linspace(0, duration, int(sample_rate * duration))
-    y = np.sin(2 * np.pi * 440 * t) + 0.1 * np.random.randn(len(t))
-    y = y / np.max(np.abs(y))
-    librosa.output.write_wav(sample_audio_path, y, sample_rate)
-
-    # Predict emotion
-    emotion, probabilities = system.predict(sample_audio_path, return_probabilities=True)
-    print(f"Predicted emotion: {emotion}")
-    print(f"Probabilities: {probabilities}")
-
-    # Test batch prediction
-    print("\nTesting batch prediction...")
-    audio_files = [sample_audio_path] * 3
-    results = system.batch_predict(audio_files)
-    for result in results:
-        print(f"{result['audio_path']}: {result['emotion']}")
-
-    print(f"\nComplete emotion recognition system training and evaluation completed successfully!")
+    
     print(f"Model saved to: {model_save_path}")
     print(f"Best validation accuracy: {training_history['best_val_acc']:.4f}")
-
-    # Clean up sample files
-    os.remove(sample_tsv_path)
-    os.remove(sample_audio_path)
+    print(f"Test accuracy: {test_results['accuracy']:.4f}")

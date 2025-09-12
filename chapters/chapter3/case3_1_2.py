@@ -54,15 +54,10 @@ def generate_sample_predictions(n_samples=1000, n_classes=3):
     return y_true, y_pred
 
 if __name__ == '__main__':
-    # Test the evaluation function
-    print("Testing emotion recognition evaluation metrics...")
-
-    # Generate sample data
+    # Generate sample data for testing
     y_true, y_pred = generate_sample_predictions(n_samples=1000, n_classes=3)
-
+    
     # Evaluate the model
     results = evaluate_emotion_recognition(y_true, y_pred)
-
-    print(f"\nEvaluation completed successfully!")
-    print(f"Total samples: {len(y_true)}")
-    print(f"Number of classes: 3")
+    
+    print(f"Evaluation results: {results}")

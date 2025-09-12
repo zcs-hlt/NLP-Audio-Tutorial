@@ -566,21 +566,17 @@ def main():
         print(f"Recognition result: {text}")
 
 if __name__ == '__main__':
-    # Test the complete system
-    print("Testing Complete ASR Training System...")
-    
-    # Create sample configuration
+    # Initialize configuration
     config = ASRConfig()
     config.vocab_size = 50
     config.batch_size = 4
-    config.num_epochs = 2
-    config.save_dir = './test_checkpoints'
+    config.num_epochs = 10
+    config.save_dir = './asr_checkpoints'
     
     # Create output directory
     os.makedirs(config.save_dir, exist_ok=True)
     
-    # Test model creation
-    print("Testing model creation...")
+    # Initialize model
     model = OptimizedCTCNetwork(config)
     print(f"Model parameters: {sum(p.numel() for p in model.parameters()):,}")
     

@@ -50,47 +50,34 @@ class SLUEVoxCelebWhisperDataset(Dataset):
     def __getitem__(self, idx):
         item = self.data[idx]
         
-        try:
-            # Load audio
-            audio_path = item['audio_path']
-            y, sr = librosa.load(audio_path, sr=self.sample_rate)
-            
-            # Convert to mono if stereo
-            if len(y.shape) > 1:
-                y = y.mean(axis=1)
-            
-            # Extract features
-            input_features = self.processor(
-                y, 
-                sampling_rate=self.sample_rate, 
-                return_tensors="pt"
-            ).input_features[0]
-            
-            # Process text
-            text = item['text']
-            labels = self.processor(
-                text=text, 
-                return_tensors="pt"
-            ).input_ids[0]
-            
-            return {
-                "input_features": input_features,
-                "labels": labels,
-                "audio_path": audio_path,
-                "text": text
-            }
+        # Load audio
+        audio_path = item['audio_path']
+        y, sr = librosa.load(audio_path, sr=self.sample_rate)
         
-        except Exception as e:
-            print(f"Error loading audio {item['audio_path']}: {e}")
-            # Return dummy data
-            dummy_features = torch.zeros(80, 3000)  # Standard Whisper feature shape
-            dummy_labels = torch.tensor([50258, 50259, 50260])  # Dummy labels
-            return {
-                "input_features": dummy_features,
-                "labels": dummy_labels,
-                "audio_path": item['audio_path'],
-                "text": item['text']
-            }
+        # Convert to mono if stereo
+        if len(y.shape) > 1:
+            y = y.mean(axis=1)
+        
+        # Extract features
+        input_features = self.processor(
+            y, 
+            sampling_rate=self.sample_rate, 
+            return_tensors="pt"
+        ).input_features[0]
+        
+        # Process text
+        text = item['text']
+        labels = self.processor(
+            text=text, 
+            return_tensors="pt"
+        ).input_ids[0]
+        
+        return {
+            "input_features": input_features,
+            "labels": labels,
+            "audio_path": audio_path,
+            "text": text
+        }
     
     def collate_fn(self, batch):
         """Data collation function"""
@@ -292,7 +279,4 @@ if __name__ == '__main__':
         print(f"Created dataset with {len(dataset)} samples")
         print(f"Dataset features: {dataset.features}")
         
-    except Exception as e:
-        print(f"Dataset creation test skipped (no actual audio files): {e}")
-    
     print("\nWhisper data processing system test completed successfully!")

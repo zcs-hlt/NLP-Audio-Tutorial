@@ -296,86 +296,21 @@ class CompleteFinetuningSystem:
         print(f"Model loaded from {path}")
 
 if __name__ == '__main__':
-    # Complete Wav2Vec2 emotion recognition training system
-    print("Starting complete Wav2Vec2 emotion recognition training system...")
-    
-    # Create sample data for demonstration
-    sample_data = {
-        'id': [f'sample_{i}' for i in range(200)],
-        'normalized_text': [f'Sample text {i}' for i in range(200)],
-        'speaker_id': [f'speaker_{i%40}' for i in range(200)],
-        'split': ['train'] * 160 + ['test'] * 40,
-        'sentiment': ['Positive'] * 80 + ['Negative'] * 70 + ['Neutral'] * 50,
-        'start_second': [0.0] * 200,
-        'end_second': [5.0] * 200
-    }
-    
-    # Create sample TSV file
-    sample_df = pd.DataFrame(sample_data)
-    sample_tsv_path = 'sample_wav2vec2_training_data.tsv'
-    sample_df.to_csv(sample_tsv_path, sep='\t', index=False)
-    
-    # Create sample audio files for demonstration
-    print("Creating sample audio files...")
-    sample_rate = 16000
-    duration = 5.0
-    t = np.linspace(0, duration, int(sample_rate * duration))
-    
-    audio_files = []
-    for i in range(20):
-        # Generate different audio signals
-        freq = 440 + i * 50
-        y = np.sin(2 * np.pi * freq * t) + 0.1 * np.random.randn(len(t))
-        y = y / np.max(np.abs(y))
-        
-        filename = f"sample_audio_{i}.wav"
-        librosa.output.write_wav(filename, y, sample_rate)
-        audio_files.append(filename)
-    
-    # Add audio file paths to dataframe
-    sample_df['file_path'] = [f"sample_audio_{i%20}.wav" for i in range(200)]
-    sample_df['emotion'] = sample_df['sentiment'].str.lower()
-    
     # Initialize complete finetuning system
-    print("Initializing complete finetuning system...")
     system = CompleteFinetuningSystem(model_name="facebook/wav2vec2-base")
     
+    # Load SLUE-VoxCeleb dataset
+    df = pd.read_csv("../data/slue-voxceleb/slue-voxceleb_fine-tune.tsv", sep='\t')
+    df['emotion'] = df['sentiment'].str.lower()
+    
     # Prepare data
-    print("Preparing data...")
-    train_loader, val_loader = system.prepare_data(sample_df, batch_size=4, val_split=0.2)
+    train_loader, val_loader = system.prepare_data(df, batch_size=4, val_split=0.2)
     
     print(f"Train loader: {len(train_loader)} batches")
     print(f"Validation loader: {len(val_loader)} batches")
     
     # Finetune model
     print("Starting model finetuning...")
-    history = system.finetune(train_loader, val_loader, num_epochs=5, save_path='finetuned_emotion_model.pth')
+    history = system.finetune(train_loader, val_loader, num_epochs=10, save_path='finetuned_emotion_model.pth')
     
-    # Test prediction
-    print("\nTesting prediction...")
-    test_audio = audio_files[0]
-    emotion, probabilities = system.predict(test_audio, return_probabilities=True)
-    print(f"Predicted emotion for {test_audio}: {emotion}")
-    print(f"Probabilities: {probabilities}")
-    
-    # Test ensemble model
-    print("\nTesting ensemble model...")
-    model1 = Wav2Vec2ForEmotionClassification("facebook/wav2vec2-base")
-    model2 = Wav2Vec2ForEmotionClassification("facebook/wav2vec2-base")
-    ensemble = EnsembleEmotionModel([model1, model2], weights=[0.5, 0.5])
-    
-    # Test ensemble prediction
-    sample_batch = next(iter(train_loader))
-    ensemble_logits = ensemble.predict(sample_batch['input_values'], sample_batch['attention_mask'])
-    ensemble_probs = ensemble.predict_proba(sample_batch['input_values'], sample_batch['attention_mask'])
-    print(f"Ensemble logits shape: {ensemble_logits.shape}")
-    print(f"Ensemble probabilities shape: {ensemble_probs.shape}")
-    
-    print(f"\nComplete Wav2Vec2 emotion recognition training system test completed successfully!")
-    print(f"Sample TSV file created: {sample_tsv_path}")
-    
-    # Clean up sample files
-    import os
-    os.remove(sample_tsv_path)
-    for audio_file in audio_files:
-        os.remove(audio_file)
+    print(f"Training completed. Best validation accuracy: {history['best_val_acc']:.4f}")

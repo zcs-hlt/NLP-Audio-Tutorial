@@ -231,50 +231,25 @@ if __name__ == '__main__':
     print(f"Batch size: {config.per_device_train_batch_size}")
     
     # Test basic model
-    print("\n=== Testing Basic Model ===")
-    try:
-        model = WhisperModel(config)
-        model_info = model.get_model_info()
-        print(f"Model info: {model_info}")
-        
-        # Test forward pass with dummy data
-        dummy_input = torch.randn(1, 80, 3000)  # Standard Whisper input shape
-        with torch.no_grad():
-            outputs = model.forward(dummy_input)
-            print(f"Forward pass output shape: {outputs.logits.shape}")
-        
-    except Exception as e:
-        print(f"Basic model test failed: {e}")
+    model = WhisperModel(config)
+    model_info = model.get_model_info()
+    print(f"Model info: {model_info}")
+    
+    # Test forward pass with dummy data
+    dummy_input = torch.randn(1, 80, 3000)  # Standard Whisper input shape
+    with torch.no_grad():
+        outputs = model.forward(dummy_input)
+        print(f"Forward pass output shape: {outputs.logits.shape}")
     
     # Test LoRA model
-    print("\n=== Testing LoRA Model ===")
-    try:
-        lora_model = WhisperLoRAModel(config)
-        lora_info = lora_model.get_model_info()
-        print(f"LoRA model info: {lora_info}")
-        
-        # Test forward pass with dummy data
-        dummy_input = torch.randn(1, 80, 3000)
-        with torch.no_grad():
-            outputs = lora_model.forward(dummy_input)
-            print(f"LoRA forward pass output shape: {outputs.logits.shape}")
-        
-    except Exception as e:
-        print(f"LoRA model test failed: {e}")
+    lora_model = WhisperLoRAModel(config)
+    lora_info = lora_model.get_model_info()
+    print(f"LoRA model info: {lora_info}")
     
-    # Test generation
-    print("\n=== Testing Generation ===")
-    try:
-        dummy_input = torch.randn(1, 80, 3000)
-        with torch.no_grad():
-            generated_ids = model.generate(dummy_input, max_length=50)
-            print(f"Generated IDs shape: {generated_ids.shape}")
-            
-            # Decode
-            transcription = model.decode(generated_ids)
-            print(f"Generated text: {transcription}")
-        
-    except Exception as e:
-        print(f"Generation test failed: {e}")
+    # Test forward pass with dummy data
+    dummy_input = torch.randn(1, 80, 3000)
+    with torch.no_grad():
+        outputs = lora_model.forward(dummy_input)
+        print(f"LoRA forward pass output shape: {outputs.logits.shape}")
     
     print("\nWhisper model implementation test completed successfully!")

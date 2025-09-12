@@ -2,7 +2,7 @@
 
 ### Introduction
 
-这个教程主要面向于零基础入门NLP-Audio方向，主要包含以下几个章节
+这个教程主要面向于零基础入门NLP-Audio方向，以教学为主，通过理论学习和实践练习帮助学习者掌握NLP-Audio领域的核心概念和技术。主要包含以下几个章节：
 
 ### 环境配置
 
@@ -17,6 +17,7 @@ pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib se
 ```
 
 环境部分仅作为参考，相关版本以实际环境为准
+
 **主要依赖包：**
 - PyTorch: 深度学习框架
 - NumPy & Scikit-learn: 科学计算和机器学习
@@ -33,7 +34,7 @@ pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib se
 * 第七章：生成任务——基于CTC的ASR
 * 第八章：生成任务——基于Whisper的ASR（微调）
 
-注：chapters目录下的代码部分可运行，不建议直接使用，可作为伪代码参照
+注：chapters目录下的代码部分为教学参考代码，主要用于学习理解，不建议直接用于生产环境。学习者应参考这些代码实现自己的版本，以加深对概念和技术的理解。
 
 主要参考书目、文献如下：
 
@@ -62,11 +63,11 @@ pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib se
 
 #### 1.1.2 机器学习的基本流程
 
-**实现文件**: `chapters/chapter1/case1_1_2.py`
+**参考伪代码**: `chapters/chapter1/case1_1_2.py`
 
-**功能描述**: 完成机器学习的基本流程，以随机点集为例。该实现包含数据准备、数据分割、模型训练、模型评估四个核心步骤，展示了机器学习项目的完整工作流程。
+**功能描述**: 机器学习基本流程的学习项目，以随机点集为例。通过这个项目，学习者可以理解数据准备、数据分割、模型训练、模型评估四个核心步骤，掌握机器学习项目的完整工作流程。
 
-**主要内容**:
+**要求完成内容**:
 - 数据准备：生成随机特征和标签数据
 - 数据分割：将数据集分为训练集和测试集
 - 模型训练：使用逻辑回归模型进行训练
@@ -115,11 +116,11 @@ pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib se
 
 #### 1.2.2 深度学习实践：从简单神经网络到手写数字识别
 
-**实现文件**: `chapters/chapter1/case1_2_2.py`
+**参考伪代码**: `chapters/chapter1/case1_2_2.py`
 
-**功能描述**: 完成深度学习实践项目，整合了前馈神经网络、反向传播算法和CNN手写数字识别。这是一个完整的深度学习学习项目，从基础概念到实际应用。
+**功能描述**: 深度学习实践项目，整合了前馈神经网络、反向传播算法和CNN手写数字识别。通过这个项目，学习者可以掌握深度学习的基本概念和实现方法。
 
-**主要内容**:
+**要求完成内容**:
 - **简单神经网络**: SimpleNN类定义，包含输入层、隐藏层和输出层的网络结构
 - **反向传播算法**: 完整的训练循环实现，包括前向传播、损失计算、反向传播和参数更新
 - **CNN手写数字识别**: 使用卷积神经网络对MNIST数据集进行手写数字识别
@@ -154,11 +155,11 @@ pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib se
 
 #### 2.1.2 音频信号处理：基本表示和文件操作
 
-**实现文件**: `chapters/chapter2/case2_1_2.py`
+**参考伪代码**: `chapters/chapter2/case2_1_2.py`
 
-**功能描述**: 完成音频信号的基本表示和文件读写操作。该实现整合了音频信号分析和文件操作功能，提供了完整的音频处理流程。
+**功能描述**: 音频信号基本表示和文件读写操作的学习项目。通过这个项目，学习者可以掌握音频信号分析的基本方法和文件操作技巧。
 
-**主要内容**:
+**要求完成内容**:
 - **音频信号分析**: 分析音频的基本属性，包括长度、采样率、时长、数据类型、数值范围和RMS
 - **文件读写操作**: 提供音频文件的加载和保存功能，支持多种格式
 - **音频生成**: 生成示例音频用于演示和测试
@@ -168,11 +169,11 @@ pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib se
 
 #### 2.2.1 音频可视化与特征提取：波形图、频谱图、Mel频谱图、时域特征和能量特征
 
-**实现文件**: `chapters/chapter2/case2_2_1.py`
+**参考伪代码**: `chapters/chapter2/case2_2_1.py`
 
-**功能描述**: 完成音频可视化、时域特征和能量特征提取，整合了多个音频处理功能。该实现提供了完整的音频处理功能，包括可视化、时域特征和能量特征提取。
+**功能描述**: 音频可视化、时域特征和能量特征提取的学习项目。通过这个项目，学习者可以掌握音频可视化的方法和时域、能量特征提取技术。
 
-**主要内容**:
+**要求完成内容**:
 - **音频可视化**: 包括波形图、频谱图和Mel频谱图三种主要的音频表示方法
 - **时域特征提取**: 提取音频信号的时域统计特征，包括均值、标准差、RMS、过零率、偏度和峰度
 - **能量特征提取**: 通过分帧处理提取音频的能量相关特征，用于分析音频的动态特性
@@ -182,11 +183,11 @@ pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib se
 
 #### 2.3.1 频谱特征和MFCC特征提取
 
-**实现文件**: `chapters/chapter2/case2_3_1.py`
+**参考伪代码**: `chapters/chapter2/case2_3_1.py`
 
-**功能描述**: 完成频谱特征和MFCC特征的提取，整合了频域特征提取功能。该实现提供了完整的频域特征提取功能，包括频谱特征和MFCC特征。
+**功能描述**: 频谱特征和MFCC特征的提取，整合了频域特征提取功能。该实现提供了完整的频域特征提取功能，包括频谱特征和MFCC特征。
 
-**主要内容**:
+**要求完成内容**:
 - **频谱特征提取**: 提取频谱质心、频谱带宽、频谱滚降点、频谱对比度和频谱平坦度等特征
 - **MFCC特征提取**: 提取MFCC系数、一阶差分和二阶差分，以及相应的统计特征
 - **完整流程**: 从音频生成到频域特征提取的完整处理流程
@@ -195,22 +196,22 @@ pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib se
 
 #### 2.4.1 音频预处理：重采样和归一化
 
-**实现文件**: `chapters/chapter2/case2_4_1.py`
+**参考伪代码**: `chapters/chapter2/case2_4_1.py`
 
-**功能描述**: 完成音频预处理，整合了重采样和归一化功能。该实现提供了完整的音频预处理功能，包括采样率转换和幅度标准化。
+**功能描述**: 音频预处理，整合了重采样和归一化功能。该实现提供了完整的音频预处理功能，包括采样率转换和幅度标准化。
 
-**主要内容**:
+**要求完成内容**:
 - **音频重采样**: 使用librosa库进行音频重采样，支持任意采样率之间的转换
 - **音频归一化**: 支持峰值归一化、RMS归一化和Z-score归一化三种方法
 - **完整流程**: 从音频生成到重采样再到归一化的完整预处理流程
 
 ### 2.5 实践项目：音频特征提取系统
 
-**实现文件**: `chapters/chapter2/case2_5.py`
+**参考伪代码**: `chapters/chapter2/case2_5.py`
 
-**功能描述**: 完成音频特征提取系统，整合了所有音频处理功能。这是一个完整的音频特征提取系统，集成了时域、频域和MFCC等多种特征提取功能。
+**功能描述**: 音频特征提取系统，整合了所有音频处理功能。这是一个完整的音频特征提取系统，集成了时域、频域和MFCC等多种特征提取功能。
 
-**主要内容**:
+**要求完成内容**:
 - **AudioFeatureExtractor类**: 提供完整的音频特征提取功能
 - **多类型特征提取**: 集成时域、频域、MFCC特征提取功能
 - **批量处理**: 支持多个音频文件的批量特征提取
@@ -233,11 +234,11 @@ pip install torch torchvision numpy scikit-learn librosa soundfile matplotlib se
 
 #### 3.1.2 评估指标
 
-**实现文件**: `chapters/chapter3/case3_1_2.py`
+**参考伪代码**: `chapters/chapter3/case3_1_2.py`
 
-**功能描述**: 完成情感识别评估指标的计算，包含ACC、Macro和Micro PRF值。该实现提供了完整的情感识别模型评估功能，专注于准确率和精确率、召回率、F1分数的宏平均和微平均计算。
+**功能描述**: 情感识别评估指标的学习项目，包含ACC、Macro和Micro PRF值。通过这个项目，学习者可以掌握情感识别模型的评估方法和指标计算。
 
-**主要内容**:
+**要求完成内容**:
 - evaluate_emotion_recognition函数：计算ACC、Macro PRF、Micro PRF指标
 - 样本数据生成：自动生成测试数据用于演示评估功能
 - 完整评估流程：从预测结果到评估指标计算的完整流程
@@ -257,11 +258,11 @@ SLUE-VoxCeleb（Spoken Language Understanding Evaluation - VoxCeleb）是一个�
 
 #### 3.2.2 数据格式和PyTorch数据集实现
 
-**实现文件**: `chapters/chapter3/case3_2_2.py`
+**参考伪代码**: `chapters/chapter3/case3_2_2.py`
 
-**功能描述**: 完成SLUE-VoxCeleb数据集的加载、预处理和PyTorch数据集实现。该实现提供了完整的数据集处理功能，包括数据加载、清洗、预处理和PyTorch数据集类的实现。
+**功能描述**: SLUE-VoxCeleb数据集的加载、预处理和PyTorch数据集实现。该实现提供了完整的数据集处理功能，包括数据加载、清洗、预处理和PyTorch数据集类的实现。
 
-**主要内容**:
+**要求完成内容**:
 - **SLUEVoxCelebDataset类**: 继承自torch.utils.data.Dataset的完整数据集类
 - **数据加载和预处理**: 自动加载TSV文件并进行数据清洗
 - **音频处理**: 支持音频加载、重采样、填充和截断
@@ -274,11 +275,11 @@ SLUE-VoxCeleb（Spoken Language Understanding Evaluation - VoxCeleb）是一个�
 
 #### 3.3.1 Transformer模型实现
 
-**实现文件**: `chapters/chapter3/case3_3_1.py`
+**参考伪代码**: `chapters/chapter3/case3_3_1.py`
 
-**功能描述**: 完成基于Transformer的音频情感识别模型实现。该实现提供了完整的Transformer架构，包括多头注意力机制、位置编码和模型架构。
+**功能描述**: 基于Transformer的音频情感识别模型实现。该实现提供了完整的Transformer架构，包括多头注意力机制、位置编码和模型架构。
 
-**主要内容**:
+**要求完成内容**:
 - **MultiHeadAttention类**: 实现多头注意力机制，包括缩放点积注意力计算
 - **PositionalEncoding类**: 实现正弦位置编码，支持可变长度序列
 - **AudioTransformer类**: 完整的Transformer模型架构，包括输入投影、编码器和分类头
@@ -286,11 +287,11 @@ SLUE-VoxCeleb（Spoken Language Understanding Evaluation - VoxCeleb）是一个�
 
 ### 3.4 实践项目：完整的情感识别系统
 
-**实现文件**: `chapters/chapter3/case3_4.py`
+**参考伪代码**: `chapters/chapter3/case3_4.py`
 
-**功能描述**: 完成完整的情感识别系统，整合了评估指标、数据处理和模型。该实现提供了一个完整的情感识别系统，包含完整的训练、保存和评估功能。
+**功能描述**: 完整的情感识别系统，整合了评估指标、数据处理和模型。该实现提供了一个完整的情感识别系统，包含完整的训练、保存和评估功能。
 
-**主要内容**:
+**要求完成内容**:
 - **EmotionRecognitionSystem类**: 完整的情感识别系统实现
 - **评估指标整合**: 整合了3-1-2的ACC、Macro和Micro PRF评估功能
 - **数据处理整合**: 整合了3-2-2的SLUE-VoxCeleb数据集处理功能
@@ -308,11 +309,11 @@ SLUE-VoxCeleb（Spoken Language Understanding Evaluation - VoxCeleb）是一个�
 
 #### 4.1.1 Wav2Vec2数据处理系统
 
-**实现文件**: `chapters/chapter4/case4_1_1.py`
+**参考伪代码**: `chapters/chapter4/case4_1_1.py`
 
-**功能描述**: 完成基于Wav2Vec2的情感识别数据处理系统。该实现提供了完整的Wav2Vec2数据处理流程，包括特征提取和数据集处理。
+**功能描述**: 基于Wav2Vec2的情感识别数据处理学习项目。通过这个项目，学习者可以掌握Wav2Vec2数据处理的方法和技巧。
 
-**主要内容**:
+**要求完成内容**:
 - **Wav2Vec2FeatureExtractor类**: Wav2Vec2特征提取器，支持单文件和批量特征提取
 - **Wav2Vec2Dataset类**: 继承自torch.utils.data.Dataset的数据集类，支持音频加载和预处理
 - **数据加载器创建**: 自动创建训练、验证和测试数据加载器
@@ -320,11 +321,11 @@ SLUE-VoxCeleb（Spoken Language Understanding Evaluation - VoxCeleb）是一个�
 
 #### 4.2.1 Wav2Vec2情感分类模型
 
-**实现文件**: `chapters/chapter4/case4_2_1.py`
+**参考伪代码**: `chapters/chapter4/case4_2_1.py`
 
-**功能描述**: 完成基于Wav2Vec2的情感分类模型。该实现提供了完整的Wav2Vec2模型架构和前向传播功能。
+**功能描述**: 基于Wav2Vec2的情感分类模型学习项目。通过这个项目，学习者可以理解Wav2Vec2模型架构和前向传播的实现方法。
 
-**主要内容**:
+**要求完成内容**:
 - **Wav2Vec2ForEmotionClassification类**: 基于Wav2Vec2的情感分类模型
 - **模型信息获取**: 获取模型参数统计和配置信息
 - **前向传播测试**: 支持有/无注意力掩码的前向传播测试
@@ -346,11 +347,11 @@ Wav2Vec2是Facebook开发的语音表示学习模型，它通过自监督学习�
 
 ### 4.3 完整训练系统
 
-**实现文件**: `chapters/chapter4/case4_3.py`
+**参考伪代码**: `chapters/chapter4/case4_3.py`
 
-**功能描述**: 完成基于Wav2Vec2的情感识别完整训练系统。该实现提供了端到端的训练、评估和预测流程。
+**功能描述**: 基于Wav2Vec2的情感识别完整训练系统。该实现提供了端到端的训练、评估和预测流程。
 
-**主要内容**:
+**要求完成内容**:
 - **优化器创建**: create_simple_optimizer函数，创建适合Wav2Vec2微调的AdamW优化器
 - **训练流程**: train_wav2vec2_emotion_model函数，完整的训练和验证流程，包括学习率调度和模型保存
 - **模型评估**: evaluate_emotion_recognition函数，计算各种评估指标
@@ -358,7 +359,7 @@ Wav2Vec2是Facebook开发的语音表示学习模型，它通过自监督学习�
 - **完整系统**: CompleteFinetuningSystem类，提供端到端的微调流程
 - **完整演示**: 从数据准备到模型训练、评估和预测的完整流程演示
 
-**主要内容**:
+**要求完成内容**:
 - CompleteFinetuningSystem类：提供完整的微调功能，包括数据准备、模型微调、评估和预测
 
 ---
@@ -393,11 +394,11 @@ Wav2Vec2是Facebook开发的语音表示学习模型，它通过自监督学习�
 
 #### 7.1.2 SLUE-VoxCeleb ASR数据处理系统
 
-**实现文件**: `chapters/chapter7/case7_1_2.py`
+**参考伪代码**: `chapters/chapter7/case7_1_2.py`
 
-**功能描述**: 完成SLUE-VoxCeleb数据集用于ASR任务的数据处理系统。该实现提供了完整的数据预处理和特征提取功能。
+**功能描述**: SLUE-VoxCeleb数据集用于ASR任务的数据处理学习项目。通过这个项目，学习者可以掌握ASR数据预处理和特征提取的方法。
 
-**主要内容**:
+**要求完成内容**:
 - **SLUEVoxCelebASRDataProcessor类**: 完整的ASR数据处理系统，包含数据加载、预处理和数据集创建
 - **SLUEVoxCelebASRDataset类**: 继承自torch.utils.data.Dataset的数据集类，支持音频特征提取和文本处理
 - **AudioFeatureExtractor类**: 音频特征提取器，支持Mel频谱图和MFCC特征提取，包含重采样、截断、填充和归一化
@@ -407,11 +408,11 @@ Wav2Vec2是Facebook开发的语音表示学习模型，它通过自监督学习�
 
 #### 7.2.1 CTC模型实现
 
-**实现文件**: `chapters/chapter7/case7_2_1.py`
+**参考伪代码**: `chapters/chapter7/case7_2_1.py`
 
-**功能描述**: 完成CTC-based ASR模型实现。该实现提供了完整的CTC模型架构，包含网络模型、解码器和配置管理。
+**功能描述**: CTC-based ASR模型学习项目。通过这个项目，学习者可以理解CTC模型架构、解码器和配置管理的实现方法。
 
-**主要内容**:
+**要求完成内容**:
 - **CTCNetwork类**: 改进的CTC网络模型，包含输入投影、LSTM层、层归一化和CTC损失计算
 - **CTCBeamSearch类**: CTC束搜索解码器，支持贪婪解码和束搜索解码
 - **ASRConfig类**: ASR系统配置类，包含模型、训练和解码参数
@@ -423,22 +424,22 @@ Wav2Vec2是Facebook开发的语音表示学习模型，它通过自监督学习�
 
 #### 7.3.1 WER评测系统
 
-**实现文件**: `chapters/chapter7/case7_3_1.py`
+**参考伪代码**: `chapters/chapter7/case7_3_1.py`
 
-**功能描述**: 完成WER评测系统。该实现提供了完整的WER计算功能，支持手动DP实现和外部包两种方法。
+**功能描述**: WER评测系统。该实现提供了完整的WER计算功能，支持手动DP实现和外部包两种方法。
 
-**主要内容**:
+**要求完成内容**:
 - **WEREvaluator类**: WER评测器，支持手动DP和外部包（jiwer）两种实现
 - **ASREvaluator类**: ASR评测器，集成WER计算功能
 - **完整演示**: WER计算、统计分析和两种方法的比较演示
 
 ### 7.4 完整训练系统
 
-**实现文件**: `chapters/chapter7/case7_4.py`
+**参考伪代码**: `chapters/chapter7/case7_4.py`
 
-**功能描述**: 完成完整ASR训练系统。该实现整合了所有ASR组件，提供了完整的训练、评估和推理流程。
+**功能描述**: 完整ASR训练系统。该实现整合了所有ASR组件，提供了完整的训练、评估和推理流程。
 
-**主要内容**:
+**要求完成内容**:
 - **OptimizedCTCNetwork类**: 优化的Transformer-based CTC网络，支持位置编码和注意力机制
 - **EarlyStopping类**: 早停机制，防止过拟合
 - **ASRInference类**: ASR推理系统，支持单文件和批量推理
@@ -470,11 +471,11 @@ Whisper是OpenAI开发的多语言语音识别模型，具有以下特点：
 
 #### 8.1 数据处理系统
 
-**实现文件**: `chapters/chapter8/case8_1.py`
+**参考伪代码**: `chapters/chapter8/case8_1.py`
 
-**功能描述**: 完成Whisper数据处理系统。该实现提供了完整的数据处理流程，专门针对SLUE-VoxCeleb数据集。
+**功能描述**: Whisper数据处理学习项目。通过这个项目，学习者可以掌握Whisper数据处理的方法，特别是针对SLUE-VoxCeleb数据集的处理技巧。
 
-**主要内容**:
+**要求完成内容**:
 - **SLUEVoxCelebWhisperDataset类**: SLUE-VoxCeleb数据集，继承自torch.utils.data.Dataset
 - **WhisperDataPreprocessor类**: 数据预处理器，提供音频特征提取和文本处理
 - **完整流程**: 数据加载、预处理和特征提取的完整演示
@@ -483,11 +484,11 @@ Whisper是OpenAI开发的多语言语音识别模型，具有以下特点：
 
 #### 8.2 模型实现
 
-**实现文件**: `chapters/chapter8/case8_2.py`
+**参考伪代码**: `chapters/chapter8/case8_2.py`
 
-**功能描述**: 完成Whisper模型实现。该实现提供了完整的模型配置、基础模型和LoRA模型功能。
+**功能描述**: Whisper模型学习项目。通过这个项目，学习者可以理解Whisper模型配置、基础模型和LoRA模型的实现方法。
 
-**主要内容**:
+**要求完成内容**:
 - **WhisperFinetuningConfig类**: 微调配置，提供完整的训练参数配置
 - **WhisperModel类**: 基础Whisper模型，提供模型包装和基本功能
 - **WhisperLoRAModel类**: LoRA微调模型，支持参数高效微调
@@ -497,11 +498,11 @@ Whisper是OpenAI开发的多语言语音识别模型，具有以下特点：
 
 #### 8.3 完整训练系统
 
-**实现文件**: `chapters/chapter8/case8_3.py`
+**参考伪代码**: `chapters/chapter8/case8_3.py`
 
-**功能描述**: 完成完整Whisper训练系统。该实现整合了所有Whisper组件，提供了完整的训练、评估和推理流程，并集成了第七章的WER评测功能。支持自动处理SLUE-VoxCeleb数据集。
+**功能描述**: 完整Whisper训练系统学习项目。通过这个项目，学习者可以掌握Whisper模型的完整训练、评估和推理流程，并理解如何集成WER评测功能。支持自动处理SLUE-VoxCeleb数据集。
 
-**主要内容**:
+**要求完成内容**:
 - **SLUEVoxCelebDataManager类**: 数据集管理器，自动解压tar.gz文件和加载TSV数据
 - **WhisperTrainer类**: 自定义训练器，集成第七章WER评测功能
 - **WhisperFinetuner类**: 完整微调系统，提供端到端的微调流程

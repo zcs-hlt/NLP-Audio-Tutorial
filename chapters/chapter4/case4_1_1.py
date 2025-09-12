@@ -35,12 +35,8 @@ class Wav2Vec2FeatureExtractor:
         all_features = []
         
         for audio_path in tqdm(audio_paths, desc="Extracting features"):
-            try:
-                features = self.extract_features(audio_path, sample_rate)
-                all_features.append(features)
-            except Exception as e:
-                print(f"Feature extraction failed for {audio_path}: {e}")
-                all_features.append(None)
+            features = self.extract_features(audio_path, sample_rate)
+            all_features.append(features)
         
         return all_features
 
@@ -138,94 +134,29 @@ def create_data_loaders(dataset, batch_size=8, train_ratio=0.8, val_ratio=0.1):
     return train_loader, val_loader, test_loader
 
 if __name__ == '__main__':
-    # Test Wav2Vec2 data processing system
-    print("Testing Wav2Vec2 data processing system...")
-
-    # Create sample data for demonstration
-    sample_data = {
-        'id': [f'sample_{i}' for i in range(100)],
-        'normalized_text': [f'Sample text {i}' for i in range(100)],
-        'speaker_id': [f'speaker_{i%20}' for i in range(100)],
-        'split': ['train'] * 80 + ['test'] * 20,
-        'sentiment': ['Positive'] * 40 + ['Negative'] * 35 + ['Neutral'] * 25,
-        'start_second': [0.0] * 100,
-        'end_second': [5.0] * 100
-    }
-
-    # Create sample TSV file
-    sample_df = pd.DataFrame(sample_data)
-    sample_tsv_path = 'sample_wav2vec2_data.tsv'
-    sample_df.to_csv(sample_tsv_path, sep='\t', index=False)
-
     # Initialize feature extractor
-    print("Initializing Wav2Vec2 feature extractor...")
     feature_extractor = Wav2Vec2FeatureExtractor()
-
-    # Create sample audio files for demonstration
-    print("Creating sample audio files...")
-    sample_rate = 16000
-    duration = 5.0
-    t = np.linspace(0, duration, int(sample_rate * duration))
     
-    audio_files = []
-    for i in range(10):
-        # Generate different audio signals
-        freq = 440 + i * 100
-        y = np.sin(2 * np.pi * freq * t) + 0.1 * np.random.randn(len(t))
-        y = y / np.max(np.abs(y))
-        
-        filename = f"sample_audio_{i}.wav"
-        librosa.output.write_wav(filename, y, sample_rate)
-        audio_files.append(filename)
-
-    # Add audio file paths to dataframe
-    sample_df['file_path'] = [f"sample_audio_{i%10}.wav" for i in range(100)]
-    sample_df['emotion'] = sample_df['sentiment'].str.lower()
-
+    # Load SLUE-VoxCeleb dataset
+    df = pd.read_csv("../data/slue-voxceleb/slue-voxceleb_fine-tune.tsv", sep='\t')
+    df['emotion'] = df['sentiment'].str.lower()
+    
     # Initialize dataset
-    print("Initializing Wav2Vec2 dataset...")
     dataset = Wav2Vec2Dataset(
-        data_df=sample_df,
+        data_df=df,
         feature_extractor=feature_extractor.feature_extractor,
         max_length=80000,  # 5 seconds at 16kHz
-        sample_rate=sample_rate
+        sample_rate=16000
     )
-
+    
     print(f"Dataset size: {len(dataset)}")
-    print(f"Emotion distribution:\n{dataset.get_emotion_distribution()}")
-
-    # Test data loading
-    print("\nTesting data loading...")
-    for i in range(min(3, len(dataset))):
-        sample = dataset[i]
-        print(f"Sample {i}: Input values shape: {sample['input_values'].shape}, "
-              f"Attention mask shape: {sample['attention_mask'].shape}, "
-              f"Label: {sample['labels'].item()}")
-
+    print(f"Emotion distribution: {dataset.get_emotion_distribution()}")
+    
     # Create data loaders
-    print("\nCreating data loaders...")
     train_loader, val_loader, test_loader = create_data_loaders(
         dataset, batch_size=4, train_ratio=0.8, val_ratio=0.1
     )
-
+    
     print(f"Train loader: {len(train_loader)} batches")
     print(f"Validation loader: {len(val_loader)} batches")
     print(f"Test loader: {len(test_loader)} batches")
-
-    # Test batch loading
-    print("\nTesting batch loading...")
-    for batch_idx, batch in enumerate(train_loader):
-        print(f"Batch {batch_idx}: Input values shape: {batch['input_values'].shape}, "
-              f"Attention mask shape: {batch['attention_mask'].shape}, "
-              f"Labels shape: {batch['labels'].shape}")
-        if batch_idx >= 2:  # Test first 3 batches
-            break
-
-    print(f"\nWav2Vec2 data processing system test completed successfully!")
-    print(f"Sample TSV file created: {sample_tsv_path}")
-
-    # Clean up sample files
-    import os
-    os.remove(sample_tsv_path)
-    for audio_file in audio_files:
-        os.remove(audio_file)

@@ -171,62 +171,21 @@ def create_data_loaders(dataset, batch_size=32, train_ratio=0.8, val_ratio=0.1):
     return train_loader, val_loader, test_loader
 
 if __name__ == '__main__':
-    # Test the dataset implementation
-    print("Testing SLUE-VoxCeleb dataset implementation...")
-
-    # Create sample data for demonstration
-    sample_data = {
-        'id': [f'sample_{i}' for i in range(100)],
-        'normalized_text': [f'Sample text {i}' for i in range(100)],
-        'speaker_id': [f'speaker_{i%10}' for i in range(100)],
-        'split': ['train'] * 80 + ['dev'] * 10 + ['test'] * 10,
-        'sentiment': ['Positive'] * 40 + ['Negative'] * 30 + ['Neutral'] * 30,
-        'start_second': [0.0] * 100,
-        'end_second': [5.0] * 100
-    }
-
-    # Create sample TSV file
-    sample_df = pd.DataFrame(sample_data)
-    sample_tsv_path = 'sample_slue_voxceleb.tsv'
-    sample_df.to_csv(sample_tsv_path, sep='\t', index=False)
-
-    # Initialize dataset
+    # Load SLUE-VoxCeleb dataset
     dataset = SLUEVoxCelebDataset(
-        data_path=sample_tsv_path,
+        data_path="../data/slue-voxceleb/slue-voxceleb_fine-tune.tsv",
         target_sr=16000,
         max_duration=5.0
     )
-
-    # Analyze dataset
-    print(f"\nDataset size: {len(dataset)}")
-    print(f"Emotion distribution:\n{dataset.get_emotion_distribution()}")
-    print(f"Duration stats: {dataset.get_duration_stats()}")
-
-    # Test data loading
-    print("\nTesting data loading...")
-    for i in tqdm(range(min(10, len(dataset))), desc="Loading samples"):
-        audio, label = dataset[i]
-        print(f"Sample {i}: Audio shape: {audio.shape}, Label: {label.item()}")
-
+    
+    print(f"Dataset size: {len(dataset)}")
+    print(f"Emotion distribution: {dataset.get_emotion_distribution()}")
+    
     # Create data loaders
-    print("\nCreating data loaders...")
     train_loader, val_loader, test_loader = create_data_loaders(
         dataset, batch_size=16, train_ratio=0.8, val_ratio=0.1
     )
-
+    
     print(f"Train loader: {len(train_loader)} batches")
     print(f"Validation loader: {len(val_loader)} batches")
     print(f"Test loader: {len(test_loader)} batches")
-
-    # Test batch loading
-    print("\nTesting batch loading...")
-    for batch_idx, (audio_batch, label_batch) in enumerate(train_loader):
-        print(f"Batch {batch_idx}: Audio shape: {audio_batch.shape}, Label shape: {label_batch.shape}")
-        if batch_idx >= 2:  # Test first 3 batches
-            break
-
-    print(f"\nSLUE-VoxCeleb dataset implementation completed successfully!")
-    print(f"Sample TSV file created: {sample_tsv_path}")
-
-    # Clean up sample file
-    os.remove(sample_tsv_path)

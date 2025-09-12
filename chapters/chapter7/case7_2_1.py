@@ -261,21 +261,15 @@ class ASRConfig:
         }
 
 if __name__ == '__main__':
-    # Test CTC-based ASR model
-    print("Testing CTC-based ASR model...")
-    
     # Initialize configuration
     config = ASRConfig()
     config.vocab_size = 50  # Example vocabulary size
-    
-    print(f"Model configuration: {config.get_model_info()}")
     
     # Initialize model
     model = CTCNetwork(config)
     print(f"Model parameters: {sum(p.numel() for p in model.parameters()):,}")
     
     # Test model forward pass
-    print("\nTesting model forward pass...")
     batch_size = 4
     time_steps = 100
     feature_dim = config.feature_dim
